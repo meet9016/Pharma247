@@ -66,6 +66,10 @@ const Itemmaster = () => {
   };
   const [barcode, setBarcode] = useState(generateRandomBarcode());
   const [companyList, setCompanyList] = useState([]);
+  const [companyPage, setCompanyPage] = useState(1);
+  const [companyHasMore, setCompanyHasMore] = useState(true);
+  const [companyIsFetchingMore, setCompanyIsFetchingMore] = useState(false);
+  const [companySearchName, setCompanySearchName] = useState("");
   const [categoryList, setCategoryList] = useState([]);
   const [suppliersList, setSuppliersList] = useState([]);
   const [distributorPage, setDistributorPage] = useState(1);
@@ -73,6 +77,10 @@ const Itemmaster = () => {
   const [distributorIsFetchingMore, setDistributorIsFetchingMore] = useState(false);
   const [distributorSearchName, setDistributorSearchName] = useState("");
   const [drugGroupList, setDrugGroupList] = useState([]);
+  const [drugGroupPage, setDrugGroupPage] = useState(1);
+  const [drugGroupHasMore, setDrugGroupHasMore] = useState(true);
+  const [drugGroupIsFetchingMore, setDrugGroupIsFetchingMore] = useState(false);
+  const [drugGroupSearchName, setDrugGroupSearchName] = useState("");
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [selectedCompany, setSelectedCompany] = useState(null);
   const [selectedSuppliers, setSelectedSuppliers] = useState(null);
@@ -193,6 +201,7 @@ const Itemmaster = () => {
     listOfGst();
     listOfPack();
     listOfCompany();
+    handleDrugGroupSearch();
     listLocation();
   }, []);
 
@@ -255,16 +264,90 @@ const Itemmaster = () => {
     }
   };
 
-  let listOfCompany = () => {
+  const handleDrugGroupScroll = (event) => {
+    const listboxNode = event.currentTarget;
+    const { scrollTop, scrollHeight, clientHeight } = listboxNode;
+
+    if (
+      scrollTop + clientHeight >= scrollHeight - 20 &&
+      drugGroupHasMore &&
+      !drugGroupIsFetchingMore
+    ) {
+      setDrugGroupPage((prevPage) => {
+        const nextPage = prevPage + 1;
+        handleDrugGroupSearch(drugGroupSearchName, nextPage);
+        return nextPage;
+      });
+    }
+  };
+
+  const handleCompanyScroll = (event) => {
+    const listboxNode = event.currentTarget;
+    const { scrollTop, scrollHeight, clientHeight } = listboxNode;
+
+    if (
+      scrollTop + clientHeight >= scrollHeight - 20 &&
+      companyHasMore &&
+      !companyIsFetchingMore
+    ) {
+      setCompanyPage((prevPage) => {
+        const nextPage = prevPage + 1;
+        listOfCompany(companySearchName, nextPage);
+        return nextPage;
+      });
+    }
+  };
+
+  let listOfCompany = (searchName = "", pageNumber = 1, newlyAddedName = "") => {
+    if (typeof searchName === "object" && searchName !== null) {
+      newlyAddedName = searchName.newlyAddedName || "";
+      searchName = "";
+    }
+    if (companyIsFetchingMore && pageNumber > 1) return;
+
+    setCompanyIsFetchingMore(true);
+
     axios
       .get("company-list", {
         headers: {
           Authorization: `Bearer ${token}`,
         },
+        params: {
+          page: pageNumber,
+          search_name: searchName ? String(searchName).trim() : "",
+          search: searchName ? String(searchName).trim() : "",
+        },
       })
       .then((response) => {
-        // const pharma = JSON.parse(localStorage.getItem("pharma"));
-        setCompanyList(response.data.data);
+        const list = response?.data?.data?.company || response?.data?.data || [];
+        const totalRecords = response?.data?.total_records || response?.data?.count || 0;
+
+        if (pageNumber === 1) {
+          setCompanyList(list);
+        } else {
+          setCompanyList((prev) => {
+            const existingIds = new Set(prev.map((c) => c.id || c.company_name));
+            const filtered = list.filter((c) => !existingIds.has(c.id || c.company_name));
+            return [...prev, ...filtered];
+          });
+        }
+
+        if (!list || list.length === 0) {
+          setCompanyHasMore(false);
+        } else if (totalRecords > 0) {
+          setCompanyHasMore(companyList.length + list.length < totalRecords || list.length >= 10);
+        } else {
+          setCompanyHasMore(list.length >= 5);
+        }
+
+        if (newlyAddedName) {
+          const found = list.find((c) =>
+            (c.company_name || "").toUpperCase() === String(newlyAddedName).toUpperCase()
+          );
+          if (found) {
+            setSelectedCompany(found);
+          }
+        }
       })
       .catch((error) => {
         console.error("API error:", error);
@@ -275,6 +358,9 @@ const Itemmaster = () => {
           localStorage.clear();
           history.push("/");
         }
+      })
+      .finally(() => {
+        setCompanyIsFetchingMore(false);
       });
   };
 
@@ -485,10 +571,12 @@ const Itemmaster = () => {
         })
         .then((response) => {
           setOpenDrugGroup(false);
+          const addedName = drugGroupName;
           setDrugGroupName("");
           setIsLoading(false);
           toast.dismiss();
           toast.success(response.data.message);
+          handleDrugGroupSearch(addedName, 1, addedName);
         });
 
     } catch (error) {
@@ -1059,34 +1147,70 @@ const Itemmaster = () => {
     }
   };
 
-  const handleDrugGroupSearch = async (keyword) => {
-    if (keyword && keyword.trim() === "" && keyword.length > 0) {
-      return;
+  const handleDrugGroupSearch = (searchName = "", pageNumber = 1, newlyAddedName = "") => {
+    if (typeof searchName === "object" && searchName !== null) {
+      newlyAddedName = searchName.newlyAddedName || "";
+      searchName = "";
     }
+    if (drugGroupIsFetchingMore && pageNumber > 1) return;
+
+    setDrugGroupIsFetchingMore(true);
 
     let data = new FormData();
-    data.append("search", keyword ? keyword.trim() : "");
-    data.append("page", 1);
+    data.append("search", searchName ? String(searchName).trim() : "");
+    data.append("search_name", searchName ? String(searchName).trim() : "");
+    data.append("page", pageNumber);
 
-
-    try {
-      const response = await axios.post("drug-list", data, {
+    axios
+      .post("drug-list", data, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
-      });
+      })
+      .then((response) => {
+        const list = response?.data?.data?.drug_group || response?.data?.data || [];
+        const totalRecords = response?.data?.total_records || response?.data?.count || 0;
 
-      setDrugGroupList(response.data.data);
-    } catch (error) {
-      console.error("API error:", error);
-      if (error?.response?.status === 401) {
-        localStorage.removeItem("token");
-        localStorage.removeItem("userId");
-        localStorage.removeItem("role");
-        localStorage.clear();
-        history.push("/");
-      }
-    }
+        if (pageNumber === 1) {
+          setDrugGroupList(list);
+        } else {
+          setDrugGroupList((prev) => {
+            const existingIds = new Set(prev.map((d) => d.id || d.name));
+            const filtered = list.filter((d) => !existingIds.has(d.id || d.name));
+            return [...prev, ...filtered];
+          });
+        }
+
+        if (!list || list.length === 0) {
+          setDrugGroupHasMore(false);
+        } else if (totalRecords > 0) {
+          setDrugGroupHasMore(drugGroupList.length + list.length < totalRecords || list.length >= 10);
+        } else {
+          setDrugGroupHasMore(list.length >= 5);
+        }
+
+        if (newlyAddedName) {
+          const found = list.find((d) =>
+            (d.name || "").toUpperCase() === String(newlyAddedName).toUpperCase()
+          );
+          if (found) {
+            setDrugGroup(found);
+          }
+        }
+      })
+      .catch((error) => {
+        console.error("API error:", error);
+        if (error?.response?.status === 401) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("userId");
+          localStorage.removeItem("role");
+          localStorage.clear();
+          history.push("/");
+        }
+      })
+      .finally(() => {
+        setDrugGroupIsFetchingMore(false);
+      });
   };
 
   const showItemData = async (itemId) => {
@@ -1494,16 +1618,28 @@ const Itemmaster = () => {
                               drugGroup: "",
                             }));
                           }}
-                          onInputChange={(e, newInputValue) => {
-                            setDrugGroupSearch(newInputValue);
-                            if (newInputValue.trim() !== "") {
-                              handleDrugGroupSearch(newInputValue);
+                          onInputChange={(event, newInputValue, reason) => {
+                            if (reason === "input") {
+                              setDrugGroupSearchName(newInputValue);
+                              setDrugGroupPage(1);
+                              setDrugGroupHasMore(true);
+                              handleDrugGroupSearch(newInputValue, 1);
                             }
                           }}
                           onOpen={() => {
-                            handleDrugGroupSearch("");
+                            setDrugGroupSearchName("");
+                            setDrugGroupPage(1);
+                            setDrugGroupHasMore(true);
+                            handleDrugGroupSearch("", 1);
                           }}
-                          getOptionLabel={(option) => option ? (option.name || "") : ""}
+                          ListboxProps={{
+                            onScroll: handleDrugGroupScroll,
+                            style: { maxHeight: 250 }
+                          }}
+                          getOptionLabel={(option) => {
+                            if (!option) return "";
+                            return typeof option === "string" ? option : option.name || "";
+                          }}
                           renderInput={(params) => (
                             <TextField {...params} placeholder="Search Drug Group" />
                           )}
@@ -1607,8 +1743,23 @@ const Itemmaster = () => {
                               selectedCompany: "",
                             }));
                           }}
+                          onInputChange={(event, newInputValue, reason) => {
+                            if (reason === "input") {
+                              setCompanySearchName(newInputValue);
+                              setCompanyPage(1);
+                              setCompanyHasMore(true);
+                              listOfCompany(newInputValue, 1);
+                            }
+                          }}
+                          ListboxProps={{
+                            onScroll: handleCompanyScroll,
+                            style: { maxHeight: 250 }
+                          }}
                           error={!!error.selectedCompany}
-                          getOptionLabel={(option) => option.company_name}
+                          getOptionLabel={(option) => {
+                            if (!option) return "";
+                            return typeof option === "string" ? option : option.company_name || "";
+                          }}
                           renderInput={(params) => (
                             <TextField {...params} placeholder="Select Company" />
                           )}
