@@ -2,7 +2,6 @@ import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import React, { useState, useRef, useEffect } from 'react';
 import { Checkbox, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, FormControl, InputLabel, ListItemText, MenuItem, Select, InputAdornment, Input, colors } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
-
 import Autocomplete from '@mui/material/Autocomplete';
 import { Button, TextField } from "@mui/material";
 import ControlPointIcon from '@mui/icons-material/ControlPoint';
@@ -205,7 +204,6 @@ const EditReturnBill = () => {
                     case 4: return 5;
                     case 5: return 6;
                     case 6: return 7;
-
                 }
             };
 
@@ -303,7 +301,7 @@ const EditReturnBill = () => {
                 if (nextIndex !== selectedIndex) {
                     const selectedRow = tableData.item_list[nextIndex];
                     if (selectedRow) handleEditClick(selectedRow);
-                    
+
                     setTimeout(() => {
                         document.getElementById(`return-edit-row-${nextIndex}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                     }, 50);
@@ -319,7 +317,7 @@ const EditReturnBill = () => {
                 if (prevIndex !== selectedIndex) {
                     const selectedRow = tableData.item_list[prevIndex];
                     if (selectedRow) handleEditClick(selectedRow);
-                    
+
                     setTimeout(() => {
                         document.getElementById(`return-edit-row-${prevIndex}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                     }, 50);
@@ -573,12 +571,12 @@ const EditReturnBill = () => {
 
             })
         } catch (error) {
-      console.error("API error:", error);
-      if (error?.response?.status === 400) {
-        toast.dismiss();
-        toast.error(error.response.data.message);
-      }
-      if (error?.response?.status === 401) {
+            console.error("API error:", error);
+            if (error?.response?.status === 400) {
+                toast.dismiss();
+                toast.error(error.response.data.message);
+            }
+            if (error?.response?.status === 401) {
                 localStorage.removeItem("token");
                 localStorage.removeItem("userId");
                 localStorage.removeItem("role");
@@ -868,9 +866,9 @@ const EditReturnBill = () => {
 
         if (!disc) newErrors.disc = 'Discount is required';
 
-        if (!gst) newErrors.gst = 'GST is required';
+        if (!gst && gst !== 0 && gst !== "0") newErrors.gst = 'GST is required';
         // if (!loc) newErrors.loc = 'Location is required';
-        if (gst != 18 && gst != 5 && gst != 0) {
+        if (gst != 28 && gst != 18 && gst != 12 && gst != 5 && gst != 0) {
             newErrors.gst = "Enter valid GST";
         };
 
@@ -958,7 +956,6 @@ const EditReturnBill = () => {
             }
         }
     }
-
 
     const deleteOpen = (Id) => {
         setIsDelete(true);
@@ -1167,7 +1164,7 @@ const EditReturnBill = () => {
 
     return (
         <>
-            
+
             <ToastContainer
                 position="top-right"
                 autoClose={5000}
@@ -1309,7 +1306,6 @@ const EditReturnBill = () => {
                             <div>
                                 <span className="title mb-2">Expiry End Date </span>
                                 <div>
-
                                     <DatePicker
                                         disabled
                                         className="custom-datepicker "
@@ -1663,11 +1659,10 @@ const EditReturnBill = () => {
                                     <td>
                                         <TextField
                                             select
-                                            // SelectProps={{ native: true }}
                                             labelId="dropdown-label"
                                             id="dropdown"
                                             placeholder='Gst'
-                                            value={gst}
+                                            value={gst !== undefined && gst !== null ? String(gst) : ""}
                                             sx={{
                                                 minWidth: "40px",
                                                 width: "100%",
@@ -1677,19 +1672,12 @@ const EditReturnBill = () => {
                                             }}
                                             inputRef={(el) => (inputRefs.current[6] = el)}
                                             onKeyDown={(e) => {
-                                                if (e.key === "Enter") {
-                                                    if (gst && gst !== "") {
-                                                        handleKeyDown(e, 6);
-                                                    } else {
+                                                if (e.key === "Enter" || e.key === "Tab") {
+                                                    if (!e.shiftKey) {
                                                         e.preventDefault();
-                                                        setErrors((prev) => ({ ...prev, gst: true }));
+                                                        e.stopPropagation();
+                                                        handleKeyDown(e, 6);
                                                     }
-                                                }
-                                                if (
-                                                    ['e', 'E', '+', '-', ','].includes(e.key) ||
-                                                    (e.key === '.' && e.target.value.includes('.'))
-                                                ) {
-                                                    e.preventDefault();
                                                 }
                                             }}
                                             onChange={(e) => {
@@ -1700,9 +1688,20 @@ const EditReturnBill = () => {
                                             displayEmpty
                                             error={!!errors.gst}
                                         >
-                                            <MenuItem value="0">0</MenuItem>
-                                            <MenuItem value="5">5</MenuItem>
-                                            <MenuItem value="18">18</MenuItem>
+                                            {gstList && gstList.length > 0 ? (
+                                                gstList.map((g) => (
+                                                    <MenuItem key={g.id || g.name} value={String(g.name)}>
+                                                        {g.name}
+                                                    </MenuItem>
+                                                ))
+                                            ) : (
+                                                [
+                                                    <MenuItem key="18" value="18">18</MenuItem>,
+                                                    <MenuItem key="12" value="12">12</MenuItem>,
+                                                    <MenuItem key="5" value="5">5</MenuItem>,
+                                                    <MenuItem key="0" value="0">0</MenuItem>
+                                                ]
+                                            )}
                                         </TextField>
                                     </td>
                                     <td>
@@ -1730,24 +1729,24 @@ const EditReturnBill = () => {
                                         />
                                     </td>
                                     <td>
-                                                         <TextField
-                                                           variant="outlined"
-                                                           autoComplete="off"
-                                                           id="outlined-number"
-                                                           type="number"
-                                                           disabled
-                                                           size="small"
-                                                           placeholder="0.00"
-                                                           value={ItemTotalAmount ? Number(ItemTotalAmount).toFixed(2) : "0.00"}
-                                                           sx={{
-                                                             minWidth: "65px",
-                                                             width: "100%",
-                                                             '& .MuiInputBase-input': {
-                                                               textAlign: 'center',
-                                                             },
-                                                           }}
-                                                         />
-                                                       </td>
+                                        <TextField
+                                            variant="outlined"
+                                            autoComplete="off"
+                                            id="outlined-number"
+                                            type="number"
+                                            disabled
+                                            size="small"
+                                            placeholder="0.00"
+                                            value={ItemTotalAmount ? Number(ItemTotalAmount).toFixed(2) : "0.00"}
+                                            sx={{
+                                                minWidth: "65px",
+                                                width: "100%",
+                                                '& .MuiInputBase-input': {
+                                                    textAlign: 'center',
+                                                },
+                                            }}
+                                        />
+                                    </td>
                                 </tr>
 
                                 {isLoading ? (
@@ -1930,17 +1929,17 @@ const EditReturnBill = () => {
                                             label: "Other Amount",
                                             icon: <AddCircleOutlineIcon style={{ fontSize: 18, color: "#0ea5e9" }} />,
                                             value: (
-                                                    <Input
-                                                        type="number"
-                                                        value={otherAmount}
-                                                        onChange={handleOtherAmount}
-                                                        onKeyDown={(e) => {
-                                                            if (e.key === "Enter") {
-                                                                e.preventDefault();
-                                                                updatePurchaseRecord();
-                                                            }
-                                                        }}
-                                                        size="small"
+                                                <Input
+                                                    type="number"
+                                                    value={otherAmount}
+                                                    onChange={handleOtherAmount}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === "Enter") {
+                                                            e.preventDefault();
+                                                            updatePurchaseRecord();
+                                                        }
+                                                    }}
+                                                    size="small"
                                                     style={{ width: "80px", background: "none", outline: "none" }}
                                                     sx={{ "& .MuiInputBase-root": { height: "32px" }, "& .MuiInputBase-input": { textAlign: "end", fontWeight: 600 }, "& .MuiInput-underline:before": { borderBottomColor: "var(--COLOR_UI_PHARMACY)" } }}
                                                 />
@@ -1983,7 +1982,6 @@ const EditReturnBill = () => {
                             </Modal>
                         </div>
                     </div>
-
                 </div>
 
                 {/*<=================================================================  Delete PopUP   ================================================================> */}
@@ -2077,8 +2075,6 @@ const EditReturnBill = () => {
                     />
                 )}
             </div >
-
-
 
         </>
     );

@@ -1107,8 +1107,12 @@ const Itemmaster = () => {
         .then((response) => {
           const data = response.data.data;
           setPackaging(data?.packaging_id || data?.package_id);
-          setWeightage(data?.weightage);
-          setPack(data?.packing_size);
+          const unitVal = (data?.old_unit !== undefined && data?.old_unit !== null && data?.old_unit !== "")
+            ? data.old_unit
+            : (data?.weightage !== undefined && data?.weightage !== null && data?.weightage !== "" ? data.weightage : (data?.unit || ""));
+          setWeightage(unitVal);
+          setUnit(unitVal);
+          setPack(data?.packing_size || (unitVal ? `1 * ${unitVal}` : ""));
           setMin(data?.minimum);
           setMax(data?.maximum);
           setMRP(data?.mrp);
@@ -1285,7 +1289,7 @@ const Itemmaster = () => {
 
   return (
     <div style={{ height: "100vh", overflow: "hidden", display: "flex", flexDirection: "column" }}>
-      
+
       <ToastContainer
 
         position="top-right"

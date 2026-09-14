@@ -133,6 +133,7 @@ const AddReturnbill = () => {
   const [qty, setQty] = useState(0);
   const [tempQty, setTempQty] = useState("");
   const [initialTotalStock, setInitialTotalStock] = useState(0); // or use null if you want
+  const [initialMaxFree, setInitialMaxFree] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
@@ -668,8 +669,8 @@ const AddReturnbill = () => {
     setLoc("");
     setItemTotalAmount(0);
     setIsEditMode(false);
-
-
+    setInitialTotalStock(0);
+    setInitialMaxFree(0);
   };
 
   const handleSubmit = () => {
@@ -824,32 +825,64 @@ const AddReturnbill = () => {
     setEditQty(itemQty);
     setFree(item.fr_qty);
     setInitialTotalStock(item.total_stock);
+    setInitialMaxFree(item.fr_qty !== undefined && item.fr_qty !== null && item.fr_qty !== "" ? Number(item.fr_qty) : 0);
     setTimeout(() => {
-      inputRefs.current[6]?.focus();
+      inputRefs.current[7]?.focus();
     }, 10);
   };
 
   const handleQtyChange = (value) => {
-    // const inputQty = Number(e.target.value);
-
-    const availableStockForEdit = initialTotalStock - free;
-
-    if (value <= availableStockForEdit && value >= 0) {
-      setQty(value);
+    if (value === "" || value === null || value === undefined) {
+      setQty("");
       setErrors((prev) => ({ ...prev, qty: "" }));
-    } else if (value > availableStockForEdit) {
-      setQty(availableStockForEdit);
+      return;
+    }
+
+    const val = Number(value);
+    const freeNum = free ? Number(free) : 0;
+    const availableStockForEdit = (initialTotalStock ? Number(initialTotalStock) : 0) - freeNum;
+
+    if (val > availableStockForEdit && availableStockForEdit >= 0) {
+      const maxAllowed = Math.max(0, availableStockForEdit);
+      setQty(maxAllowed);
       setErrors((prev) => ({ ...prev, qty: "" }));
       toast.dismiss();
       toast.error(
-        `Quantity exceeds the allowed limit. Max available: ${availableStockForEdit}`
+        `Quantity exceeds the allowed limit. Max available: ${maxAllowed}`
       );
+    } else if (val >= 0) {
+      setQty(val);
+      setErrors((prev) => ({ ...prev, qty: "" }));
+    }
+  };
+
+  const handleFreeChange = (value) => {
+    if (value === "" || value === null || value === undefined) {
+      setFree("");
+      return;
+    }
+
+    const val = Number(value);
+    const qtyNum = qty ? Number(qty) : 0;
+    const maxAllowedFree = initialMaxFree > 0
+      ? initialMaxFree
+      : ((initialTotalStock ? Number(initialTotalStock) : 0) - qtyNum);
+
+    if (val > maxAllowedFree && maxAllowedFree >= 0) {
+      const maxAllowed = Math.max(0, maxAllowedFree);
+      setFree(maxAllowed);
+      toast.dismiss();
+      toast.error(
+        `Free quantity exceeds the allowed limit. Max available: ${maxAllowed}`
+      );
+    } else if (val >= 0) {
+      setFree(val);
     }
   };
 
   const EditReturn = async () => {
     const newErrors = {};
-    if (!unit) newErrors.unit = "Unit is required";
+    // if (!unit) newErrors.unit = "Unit is required";
     if (!batch) newErrors.batch = "Batch is required";
     if (!expiryDate) newErrors.expiryDate = "Expiry date is required";
     if (!mrp) newErrors.mrp = "MRP is required";
@@ -1040,7 +1073,7 @@ const AddReturnbill = () => {
 
   return (
     <>
-      
+
       <ToastContainer
         position="top-right"
         autoClose={5000}
@@ -1459,6 +1492,7 @@ const AddReturnbill = () => {
                         id="outlined-number"
                         type="number"
                         size="small"
+                        InputProps={{ readOnly: true, sx: { color: 'text.disabled', cursor: 'not-allowed', backgroundColor: 'action.hover' } }}
                         placeholder="Unit"
                         error={!!errors.unit}
                         value={unit}
@@ -1477,12 +1511,7 @@ const AddReturnbill = () => {
                         inputRef={(el) => (inputRefs.current[6] = el)}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") {
-                            if (unit && unit !== 0) {
-                              handleKeyDown(e, 12);
-                            } else {
-                              e.preventDefault();
-                              setErrors((prev) => ({ ...prev, unit: true }));
-                            }
+                            handleKeyDown(e, 6);
                           }
                         }}
                       />
@@ -1595,8 +1624,7 @@ const AddReturnbill = () => {
                         inputRef={(el) => (inputRefs.current[7] = el)}
                         onChange={(e) => {
                           const value = e.target.value.replace(/[^0-9]/g, "");
-                          handleQtyChange(value ? Number(value) : "");
-                          setErrors((prev) => ({ ...prev, qty: "" }));
+                          handleQtyChange(value);
                         }}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") {
@@ -1622,7 +1650,7 @@ const AddReturnbill = () => {
                         inputRef={(el) => (inputRefs.current[8] = el)}
                         onChange={(e) => {
                           const value = e.target.value.replace(/[^0-9]/g, "");
-                          setFree(value ? Number(value) : "");
+                          handleFreeChange(value);
                         }}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") {

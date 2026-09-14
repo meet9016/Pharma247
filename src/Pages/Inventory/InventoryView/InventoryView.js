@@ -407,6 +407,25 @@ const InventoryView = () => {
     }
   };
 
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      const isAltCombo = event.altKey || event.getModifierState("AltGraph");
+      if (!isAltCombo || event.repeat) return;
+
+      if (event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        if (openAddPopUp) {
+          updateItem();
+        }
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openAddPopUp, itemAllData, packaging, drugGroup, loc, category, company]);
+
   const handleCheckboxChange = () => {
     setHideZeroQuantity(!hideZeroQuantity);
   };
@@ -948,7 +967,7 @@ const InventoryView = () => {
   return (
     <>
       <div>
-        
+
         <ToastContainer
           position="top-right"
           autoClose={5000}
@@ -1278,10 +1297,10 @@ const InventoryView = () => {
                             ) : (
                               <tr>
                                 <td colSpan={batchColumns.length + 1} style={{ textAlign: "center", padding: "20px", color: "gray" }}>
-<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px', width: '100%' }}>
-  { !isLoading && <img src="/no-data.png" alt="No Items Available" style={{ maxWidth: '300px', height: 'auto' }} /> }
-</div>
-</td>
+                                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px', width: '100%' }}>
+                                    {!isLoading && <img src="/no-data.png" alt="No Items Available" style={{ maxWidth: '300px', height: 'auto' }} />}
+                                  </div>
+                                </td>
                               </tr>
                             )}
                           </tbody>
@@ -1494,10 +1513,10 @@ const InventoryView = () => {
                             ) : (
                               <tr>
                                 <td colSpan={purchaseColumns.length} style={{ textAlign: "center", padding: "20px", color: "gray" }}>
-<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px', width: '100%' }}>
-  { !isLoading && <img src="/no-data.png" alt="No Items Available" style={{ maxWidth: '300px', height: 'auto' }} /> }
-</div>
-</td>
+                                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px', width: '100%' }}>
+                                    {!isLoading && <img src="/no-data.png" alt="No Items Available" style={{ maxWidth: '300px', height: 'auto' }} />}
+                                  </div>
+                                </td>
                               </tr>
                             )}
                           </tbody>
@@ -1704,10 +1723,10 @@ const InventoryView = () => {
                             ) : (
                               <tr>
                                 <td colSpan={purchaseReturnColumns.length} style={{ textAlign: "center", padding: "20px", color: "gray" }}>
-<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px', width: '100%' }}>
-  { !isLoading && <img src="/no-data.png" alt="No Items Available" style={{ maxWidth: '300px', height: 'auto' }} /> }
-</div>
-</td>
+                                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px', width: '100%' }}>
+                                    {!isLoading && <img src="/no-data.png" alt="No Items Available" style={{ maxWidth: '300px', height: 'auto' }} />}
+                                  </div>
+                                </td>
                               </tr>
                             )}
                           </tbody>
@@ -1889,10 +1908,10 @@ const InventoryView = () => {
                             ) : (
                               <tr>
                                 <td colSpan={saleColumns.length} style={{ textAlign: "center", padding: "20px", color: "gray" }}>
-<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px', width: '100%' }}>
-  { !isLoading && <img src="/no-data.png" alt="No Items Available" style={{ maxWidth: '300px', height: 'auto' }} /> }
-</div>
-</td>
+                                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px', width: '100%' }}>
+                                    {!isLoading && <img src="/no-data.png" alt="No Items Available" style={{ maxWidth: '300px', height: 'auto' }} />}
+                                  </div>
+                                </td>
                               </tr>
                             )}
                           </tbody>
@@ -2089,10 +2108,10 @@ const InventoryView = () => {
                             ) : (
                               <tr>
                                 <td colSpan={saleReturnColumns.length} style={{ textAlign: "center", padding: "20px", color: "gray" }}>
-<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px', width: '100%' }}>
-  { !isLoading && <img src="/no-data.png" alt="No Items Available" style={{ maxWidth: '300px', height: 'auto' }} /> }
-</div>
-</td>
+                                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px', width: '100%' }}>
+                                    {!isLoading && <img src="/no-data.png" alt="No Items Available" style={{ maxWidth: '300px', height: 'auto' }} />}
+                                  </div>
+                                </td>
                               </tr>
                             )}
                           </tbody>
@@ -2214,10 +2233,10 @@ const InventoryView = () => {
                             ) : (
                               <tr>
                                 <td colSpan={ledger.length} style={{ textAlign: "center", padding: "20px", color: "gray" }}>
-<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px', width: '100%' }}>
-  { !isLoading && <img src="/no-data.png" alt="No Items Available" style={{ maxWidth: '300px', height: 'auto' }} /> }
-</div>
-</td>
+                                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px', width: '100%' }}>
+                                    {!isLoading && <img src="/no-data.png" alt="No Items Available" style={{ maxWidth: '300px', height: 'auto' }} />}
+                                  </div>
+                                </td>
                               </tr>
                             )}
                           </tbody>
