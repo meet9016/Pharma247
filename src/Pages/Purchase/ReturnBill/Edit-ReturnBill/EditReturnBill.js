@@ -18,7 +18,6 @@ import Header from '../../../Header';
 import Loader from '../../../../componets/loader/Loader';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-
 import { VscDebugStepBack } from "react-icons/vsc";
 import { Prompt } from "react-router-dom/cjs/react-router-dom";
 import SearchIcon from "@mui/icons-material/Search";
@@ -52,7 +51,6 @@ const EditReturnBill = () => {
     const [selectedEditItemId, setSelectedEditItemId] = useState(null);
     const [ItemId, setItemId] = useState('')
     const [IsDelete, setIsDelete] = useState(false);
-
     const [itemPurchaseId, setItemPurchaseId] = useState('');
     const [isDeleteAll, setIsDeleteAll] = useState(false);
     const [unit, setUnit] = useState('');
@@ -143,18 +141,14 @@ const EditReturnBill = () => {
 
     const parseMonthYearFromApi = (value) => {
         if (!value) return null;
-
         // Try MM/yy then MM/yyyy
         const try1 = parse(String(value), 'MM/yy', new Date());
         if (isValid(try1)) return try1;
-
         const try2 = parse(String(value), 'MM/yyyy', new Date());
         if (isValid(try2)) return try2;
-
         // Also accept yyyy-MM (sometimes used for month-year)
         const try3 = parse(String(value), 'yyyy-MM', new Date());
         if (isValid(try3)) return try3;
-
         return null;
     };
 
@@ -168,7 +162,6 @@ const EditReturnBill = () => {
             await returnBillEditID(distributors);
             setIsLoading(false);
         };
-
         initializeData();
         batchListAPI();
         if (isDeleteAll) {
@@ -186,15 +179,12 @@ const EditReturnBill = () => {
     const [selectedIndex, setSelectedIndex] = useState(-1); // Index of selected row
     const tableRef = useRef(null); // Reference for table container
     const [isAutocompleteDisabled, setAutocompleteDisabled] = useState(true);
-
     const inputRefs = useRef([]);
     const isInitialEditLoad = useRef(false);
-
 
     const handleKeyDown = (e, currentIndex) => {
         if (e.key === "Enter") {
             e.preventDefault();
-
             const getNextFocusableIndex = (currentIdx) => {
                 switch (currentIdx) {
                     case 0: return 1;

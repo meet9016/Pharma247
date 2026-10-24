@@ -58,6 +58,7 @@ const InventoryView = () => {
   const [category, setCategory] = useState(null);
   const [discount, setDiscount] = useState("");
   const [loc, setLoc] = useState("");
+  const [hsnCode, setHsnCode] = useState("");
   const [companyList, setCompanyList] = useState([]);
   const [categoryList, setCategoryList] = useState([]);
   const [packaging, setPackaging] = useState([]);
@@ -188,6 +189,8 @@ const InventoryView = () => {
     );
     setDrugGroup(drugGroup);
     setPackaging(itemAllData?.packaging_id);
+    setLoc(itemAllData?.location || "");
+    setHsnCode(itemAllData?.hsn_code || "");
   };
 
   const resetAddDialog = () => {
@@ -201,7 +204,8 @@ const InventoryView = () => {
     setCompany(company);
     setDrugGroup(drugGroup);
     setPackaging(itemAllData?.packaging_id);
-    setLoc(itemAllData?.location);
+    setLoc(itemAllData?.location || "");
+    setHsnCode(itemAllData?.hsn_code || "");
   };
 
   useEffect(() => {
@@ -370,7 +374,7 @@ const InventoryView = () => {
     // formData.append("maximum", max);
     // formData.append("discount", disc);
     // formData.append("margin", margin)
-    // formData.append("hsn_code", hsn_code);
+    formData.append("hsn_code", hsnCode ? hsnCode : "");
     // formData.append("message", message);
     // formData.append("distributer", selectedSuppliers?.id);
     // formData.append("front_photo", selectedFrontFile);
@@ -424,7 +428,7 @@ const InventoryView = () => {
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [openAddPopUp, itemAllData, packaging, drugGroup, loc, category, company]);
+  }, [openAddPopUp, itemAllData, packaging, drugGroup, loc, category, company, hsnCode]);
 
   const handleCheckboxChange = () => {
     setHideZeroQuantity(!hideZeroQuantity);
@@ -603,6 +607,7 @@ const InventoryView = () => {
         .then((response) => {
           setItemAllData(response.data.data);
           setLoc(response?.data?.data?.location);
+          setHsnCode(response?.data?.data?.hsn_code || "");
           setIsLoading(false);
         });
     } catch (error) {
@@ -2381,6 +2386,21 @@ const InventoryView = () => {
                     value={loc}
                     onChange={(e) => {
                       setLoc((e.target.value).toUpperCase());
+                    }}
+                    className="w-full"
+                    variant="outlined"
+                  />
+                </div>
+                <div className="flex flex-col">
+                  <span className="label primary">HSN Code</span>
+                  <TextField
+                    autoComplete="off"
+                    id="outlined-hsn-code"
+                    size="small"
+                    placeholder="HSN Code"
+                    value={hsnCode}
+                    onChange={(e) => {
+                      setHsnCode(e.target.value);
                     }}
                     className="w-full"
                     variant="outlined"
