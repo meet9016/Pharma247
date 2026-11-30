@@ -21,10 +21,12 @@ const LoginSignup = () => {
 
   const history = useHistory();
   const location = useLocation();
-  const [showOTP, setShowOTP] = useState(false);
-  const [active, setActive] = useState(false);
-  const [step, setStep] = useState("login");
   const { referralCode } = useParams();
+  const isRegisterRoute =
+    location.pathname.toLowerCase().startsWith("/register") || Boolean(referralCode);
+  const [showOTP, setShowOTP] = useState(false);
+  const [active, setActive] = useState(isRegisterRoute);
+  const [step, setStep] = useState(isRegisterRoute ? "register" : "login");
   const [userID, setUserID] = useState();
   const [errors, setErrors] = useState({});
   const [showPasswordIcon, setShowPasswordIcon] = useState(false);
@@ -79,10 +81,17 @@ const LoginSignup = () => {
   {/*<========================================================================== get referral code  =================================================================> */ }
 
   useEffect(() => {
-    if (referralCode) {
-      setRegisterData((prev) => ({ ...prev, referral_code: referralCode }));
+    if (location.pathname.toLowerCase().startsWith("/register") || referralCode) {
+      setActive(true);
+      setStep("register");
+      if (referralCode) {
+        setRegisterData((prev) => ({ ...prev, referral_code: referralCode }));
+      }
+    } else if (location.pathname.toLowerCase().startsWith("/login") || location.pathname === "/") {
+      setActive(false);
+      setStep("login");
     }
-  }, [referralCode]);
+  }, [location.pathname, referralCode]);
 
   useEffect(() => {
     setErrors({});

@@ -203,10 +203,25 @@ const AddSale = () => {
   const [isAutocompleteDisabled, setAutocompleteDisabled] = useState(true);
 
   const inputRefs = useRef([]);
+  const customerInputRefs = useRef([]);
   const dateRefs = useRef([]);
 
   const submitButtonRef = useRef(null);
+  const mainSaveButtonRef = useRef(null);
   const addButtonref = useRef(null);
+
+  const openCustomerRef = useRef(openCustomer);
+  openCustomerRef.current = openCustomer;
+
+  const openDoctorRef = useRef(openAddPopUp);
+  openDoctorRef.current = openAddPopUp;
+
+  const openAddItemPopUpRef = useRef(openAddItemPopUp);
+  openAddItemPopUpRef.current = openAddItemPopUp;
+
+  const addCustomerRecordRef = useRef(null);
+  const addDoctorRecordRef = useRef(null);
+  const handleAddNewItemValidationRef = useRef(null);
 
   const timeoutRef = useRef(null);
 
@@ -293,28 +308,50 @@ const AddSale = () => {
     const handleKeyDown = async (event) => {
       if (!event.altKey || event.repeat) return;
 
+      const isKeyS = event.key.toLowerCase() === "s" || event.code === "KeyS";
       const key = event.key.toLowerCase();
-      event.preventDefault();
-      if (isSubmitting) return;
 
-      switch (key) {
-        case "s":
+      if (isKeyS) {
+        event.preventDefault();
+        if (openCustomerRef.current) {
+          customerInputRefs.current[2]?.click();
+          return;
+        }
+        if (openDoctorRef.current) {
+          addDoctorRecordRef.current?.();
+          return;
+        }
+        if (openAddItemPopUpRef.current) {
+          handleAddNewItemValidationRef.current?.();
+          return;
+        }
+        if (mainSaveButtonRef.current) {
+          mainSaveButtonRef.current.click();
+        } else {
           if (isSubmitting) return;
           setBillSaveDraft("1");
           await handleSubmit("1");
-          break;
+        }
+        return;
+      }
 
+      if (isSubmitting) return;
+
+      switch (key) {
         case "g":
+          event.preventDefault();
           setBillSaveDraft("0");
           await handleSubmit("0");
           break;
 
         case "p":
+          event.preventDefault();
           setBillSaveDraft("2");
           await handleSubmit("1");
           break;
 
         case "m":
+          event.preventDefault();
           setSearchItem("");
           setValue("");
           setItem("");
@@ -491,6 +528,43 @@ const AddSale = () => {
       }
     }
   };
+
+  const handleCustomerKeyDown = (e, index) => {
+    if (e.altKey && (e.key === "s" || e.key === "S" || e.code === "KeyS")) {
+      e.preventDefault();
+      AddCustomerRecord();
+      return;
+    }
+    if (e.key === "Enter" || e.key === "Tab") {
+      e.preventDefault();
+      if (e.shiftKey && e.key === "Tab") {
+        if (index > 0 && customerInputRefs.current[index - 1]) {
+          customerInputRefs.current[index - 1].focus();
+        } else if (index === 0 && customerInputRefs.current[2]) {
+          customerInputRefs.current[2].focus();
+        }
+      } else {
+        if (customerInputRefs.current[index + 1]) {
+          customerInputRefs.current[index + 1].focus();
+        }
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (openCustomer) {
+      const timer = setTimeout(() => {
+        customerInputRefs.current[0]?.focus();
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [openCustomer]);
+
+  useEffect(() => {
+    addCustomerRecordRef.current = AddCustomerRecord;
+    addDoctorRecordRef.current = AddDoctorRecord;
+    handleAddNewItemValidationRef.current = handleAddNewItemValidation;
+  });
 
 
 
@@ -1320,9 +1394,12 @@ const AddSale = () => {
       return;
     }
 
+    const trimmedName = customerName.trim();
+    const trimmedMobile = mobileNo.trim();
+
     let data = new FormData();
-    data.append("name", customerName.trim());
-    data.append("mobile_no", mobileNo.trim());
+    data.append("name", trimmedName);
+    data.append("mobile_no", trimmedMobile);
 
     try {
       const response = await axios.post("create-customer", data, {
@@ -1336,6 +1413,59 @@ const AddSale = () => {
       setMobileNo("");
       toast.dismiss();
       toast.success(response.data.message);
+
+      // Fetch latest customer list immediately so new customer is in the dropdown without refreshing
+      let newCustomerObj = response?.data?.data || null;
+
+      try {
+        let fetchCustData = new FormData();
+        fetchCustData.append("search", "");
+        const res = await axios.post("list-customer", fetchCustData, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        const customers = res?.data?.data || [];
+        const found = customers.find(
+          (c) =>
+            String(c.phone_number || c.mobile_no || "").trim() === trimmedMobile ||
+            (newCustomerObj?.id && c.id === newCustomerObj.id)
+        );
+
+        const targetCustomer = found || newCustomerObj || {
+          name: trimmedName,
+          phone_number: trimmedMobile,
+          roylti_point: 0,
+        };
+
+        const existsInList = customers.some(
+          (c) =>
+            String(c.phone_number || c.mobile_no || "").trim() === trimmedMobile ||
+            (targetCustomer.id && c.id === targetCustomer.id)
+        );
+
+        const finalCustomerList = existsInList ? customers : [targetCustomer, ...customers];
+        setCustomerDetails(finalCustomerList);
+
+        setCustomer(targetCustomer);
+        setCustomerSearchQuery("");
+        setError((prev) => ({ ...prev, customer: "" }));
+        setPreviousLoyaltyPoints(targetCustomer.roylti_point || 0);
+        setMaxLoyaltyPoints(targetCustomer.roylti_point || 0);
+        setLoyaltyVal(targetCustomer.roylti_point || 0);
+      } catch (fetchErr) {
+        console.error("Error refreshing customers:", fetchErr);
+        const fallbackCustomer = newCustomerObj || {
+          name: trimmedName,
+          phone_number: trimmedMobile,
+          roylti_point: 0,
+        };
+        setCustomerDetails((prev) => [fallbackCustomer, ...(prev || [])]);
+        setCustomer(fallbackCustomer);
+        setCustomerSearchQuery("");
+        setError((prev) => ({ ...prev, customer: "" }));
+      }
     } catch (error) {
       if (error.response?.data?.status === 400) {
         toast.dismiss();
@@ -2334,7 +2464,7 @@ const AddSale = () => {
   return (
     <>
 
-      
+
       <ToastContainer
         position="top-right"
         autoClose={5000}
@@ -2461,6 +2591,7 @@ const AddSale = () => {
               }}
             >
               <button
+                ref={mainSaveButtonRef}
                 type="button"
                 className="h-10 rounded-l-[4px] bg-[var(--color1)] px-6 text-white hover:bg-[var(--color2)] transition align-middle"
                 disabled={isSubmitting}
@@ -4019,7 +4150,17 @@ const AddSale = () => {
         </Dialog>
 
         {/*<========================================================== Add customer  =========================================================> */}
-        <Dialog open={openCustomer} className="custom-dialog add-company-dialog">
+        <Dialog
+          open={openCustomer}
+          className="custom-dialog add-company-dialog"
+          onKeyDown={(e) => {
+            if (e.altKey && (e.key === "s" || e.key === "S" || e.code === "KeyS")) {
+              e.preventDefault();
+              e.stopPropagation();
+              AddCustomerRecord();
+            }
+          }}
+        >
           <DialogTitle id="alert-dialog-title" className="primary">
             Add Customer
           </DialogTitle>
@@ -4060,14 +4201,15 @@ const AddSale = () => {
                       <TextField
                         id="outlined-multiline-static"
                         size="small"
+                        autoFocus
                         value={customerName}
                         onChange={(e) => {
                           setCustomerName(e.target.value.toUpperCase());
                           setUnsavedItems(true);
                         }}
                         style={{ minWidth: 300 }}
-                        inputRef={(el) => (inputRefs.current[0] = el)}
-                        onKeyDown={(e) => handleKeyDown(e, 0)}
+                        inputRef={(el) => (customerInputRefs.current[0] = el)}
+                        onKeyDown={(e) => handleCustomerKeyDown(e, 0)}
                         inputProps={{
                           style: { textTransform: "uppercase" },
                           autoComplete: "off",
@@ -4095,8 +4237,8 @@ const AddSale = () => {
                           setUnsavedItems(true);
                         }}
                         style={{ minWidth: 300 }}
-                        inputRef={(el) => (inputRefs.current[1] = el)}
-                        onKeyDown={(e) => handleKeyDown(e, 1)}
+                        inputRef={(el) => (customerInputRefs.current[1] = el)}
+                        onKeyDown={(e) => handleCustomerKeyDown(e, 1)}
                       />
 
                     </div>
@@ -4115,10 +4257,27 @@ const AddSale = () => {
                   backgroundColor: "#3f6212",
                   "&:hover": { backgroundColor: "#3f6212" },
                 }}
-                autoFocus
                 variant="contained"
                 onClick={AddCustomerRecord}
-                ref={(el) => (inputRefs.current[2] = el)}
+                ref={(el) => (customerInputRefs.current[2] = el)}
+                onKeyDown={(e) => {
+                  if (e.altKey && (e.key === "s" || e.key === "S" || e.code === "KeyS")) {
+                    e.preventDefault();
+                    AddCustomerRecord();
+                    return;
+                  }
+                  if (e.key === "Tab") {
+                    e.preventDefault();
+                    if (e.shiftKey) {
+                      customerInputRefs.current[1]?.focus();
+                    } else {
+                      customerInputRefs.current[0]?.focus();
+                    }
+                  } else if (e.key === "Enter") {
+                    e.preventDefault();
+                    AddCustomerRecord();
+                  }
+                }}
               >
                 Save
               </Button>

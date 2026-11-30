@@ -26,7 +26,7 @@ import {
 import { FaShippingFast, FaWalking } from "react-icons/fa";
 import { Modal } from "flowbite-react";
 import { IoMdClose } from "react-icons/io";
-import { toast } from "react-toastify";
+import { toast, ToastContainer } from "react-toastify";
 
 const SaleView = () => {
   const permissions = usePermissions();
@@ -98,27 +98,46 @@ const SaleView = () => {
   // }, [])
 
   const pdfGenerator = async (id) => {
+    if (!id) {
+      toast.error("Sale bill ID not found");
+      return;
+    }
+
+    // Open a blank tab synchronously to prevent browser popup blockers from blocking window.open
+    const newTab = window.open("", "_blank");
+
     let data = new FormData();
     data.append("id", id);
     setIsDownloadLoading(true);
-    try {
-      await axios
-        .post("sales-pdf-downloads", data, {
-          params: { id },
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
-        .then((response) => {
-          const PDFURL = response.data.data.pdf_url;
-          toast.dismiss();
-          toast.success(response.data.meassage);
 
-          setIsDownloadLoading(false);
-          handlePdf(PDFURL);
-        });
+    try {
+      const response = await axios.post("sales-pdf-downloads", data, {
+        params: { id },
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const PDFURL =
+        response?.data?.data?.pdf_url ||
+        response?.data?.pdf_url ||
+        response?.data?.data?.url ||
+        response?.data?.url;
+
+      toast.dismiss();
+      toast.success(response?.data?.message || response?.data?.meassage || "PDF opened successfully");
+
+      if (PDFURL) {
+        handlePdf(PDFURL, newTab);
+      } else {
+        if (newTab && !newTab.closed) newTab.close();
+        toast.error("PDF URL not found in response");
+      }
     } catch (error) {
+      if (newTab && !newTab.closed) newTab.close();
       console.error("API error:", error);
+      toast.dismiss();
+      toast.error(error?.response?.data?.message || "Failed to download PDF");
       if (error?.response?.status === 401) {
         localStorage.removeItem("token");
         localStorage.removeItem("userId");
@@ -126,15 +145,33 @@ const SaleView = () => {
         localStorage.clear();
         history.push("/");
       }
+    } finally {
+      setIsDownloadLoading(false);
     }
   };
 
-  const handlePdf = (url) => {
-    if (typeof url === "string") {
-      // Open the PDF in a new tab
-      window.open(url, "_blank");
+  const handlePdf = (url, targetWindow = null) => {
+    if (!url || typeof url !== "string") {
+      console.error("Invalid URL for the PDF:", url);
+      if (targetWindow && !targetWindow.closed) {
+        targetWindow.close();
+      }
+      return;
+    }
+
+    if (targetWindow && !targetWindow.closed) {
+      targetWindow.location.href = url;
     } else {
-      console.error("Invalid URL for the PDF");
+      const win = window.open(url, "_blank", "noopener,noreferrer");
+      if (!win) {
+        const link = document.createElement("a");
+        link.href = url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
     }
   };
 
@@ -212,8 +249,19 @@ const SaleView = () => {
 
   return (
     <>
+      <ToastContainer
+        position="top-right"
+        autoClose={5000}
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+      />
       <div>
-        
+
         {isLoading ? (
           <div className="loader-container ">
             <Loader />
@@ -298,21 +346,21 @@ const SaleView = () => {
                         className="sale_add_btn sale_dnls gap-2"
                         style={{ backgroundColor: "var(--color1)" }}
                         onClick={() => pdfGenerator(tableData.id)}
-                       disabled={isDownloadLoading}>
-{isDownloadLoading ? (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 6, color:"#fff" }}>
-              <CircularProgress size={16} style={{ color: "white" }} />
-              Downloading...
-            </span>
-          ) : (
-            <>
-              
-                        <FaFilePdf className="w-5 h-5 hover:text-secondary cursor-pointer" />
-                        Download
-                      
-            </>
-          )}
-</Button>
+                        disabled={isDownloadLoading}>
+                        {isDownloadLoading ? (
+                          <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: "#fff" }}>
+                            <CircularProgress size={16} style={{ color: "white" }} />
+                            Downloading...
+                          </span>
+                        ) : (
+                          <>
+
+                            <FaFilePdf className="w-5 h-5 hover:text-secondary cursor-pointer" />
+                            Download
+
+                          </>
+                        )}
+                      </Button>
                       {tableData?.sales_item?.length !== 0 && (<Button
                         variant="contained"
                         className="sale_add_btn sale_dnls gap-2"

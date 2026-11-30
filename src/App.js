@@ -85,6 +85,7 @@ import ErrorPage from './componets/ErrorPage/errorPage';
 import { ProtectedComponent, ProtectedRoute } from './componets/permission';
 import Company from './Pages/More/Company/Company';
 import DrugGroup from './Pages/More/DrugGroup/DrugGroup';
+import ActivityLog from './Pages/More/ActivityLog/ActivityLog';
 import LogActivity from './Pages/profile/Staff-Sessions/LogActivity';
 import Gstr2 from './Pages/More/Reports/GstReport/Gstr2';
 import Reconciliation from './Pages/More/Reconciliation/reconciliation';
@@ -866,6 +867,11 @@ function App() {
             <Route path='/adjustStock'>
               <Protected>
                 <AdjustStock />
+              </Protected>
+            </Route>
+            <Route path={['/activity-log', '/Activity-log']}>
+              <Protected>
+                <ActivityLog />
               </Protected>
             </Route>
             <Route path='/StaffSessions'>

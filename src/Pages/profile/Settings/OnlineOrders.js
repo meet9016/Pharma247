@@ -90,6 +90,18 @@ const OnlineOrders = () => {
   };
 
   const updateSettings = async () => {
+    if (settings.order_shipping_price !== "" && Number(settings.order_shipping_price) > 50) {
+      toast.dismiss();
+      toast.error("Delivery Charges cannot exceed 50");
+      return;
+    }
+
+    if (settings.delivery_estimated_time !== "" && Number(settings.delivery_estimated_time) > 30) {
+      toast.dismiss();
+      toast.error("Estimated Delivery Time cannot exceed 30 mins");
+      return;
+    }
+
     const formData = new FormData();
     ONLINE_ORDER_SETTING_KEYS.forEach((key) => {
       formData.append(key, settings[key] ?? "");
@@ -122,7 +134,7 @@ const OnlineOrders = () => {
 
   return (
     <>
-      
+
       <ToastContainer position="top-right" autoClose={5000} />
       {isLoading ? (
         <div className="loader-container">
@@ -245,12 +257,21 @@ const OnlineOrders = () => {
                       type="number"
                       placeholder="Delivery Charges"
                       size="small"
-                      onChange={(e) =>
-                        setSettings((prev) => ({
-                          ...prev,
-                          order_shipping_price: e.target.value,
-                        }))
-                      }
+                      inputProps={{ min: 0, max: 50 }}
+                      onKeyDown={(e) => {
+                        if (["e", "E", "+", "-"].includes(e.key)) {
+                          e.preventDefault();
+                        }
+                      }}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        if (value === "" || (Number(value) >= 0 && Number(value) <= 50)) {
+                          setSettings((prev) => ({
+                            ...prev,
+                            order_shipping_price: value,
+                          }));
+                        }
+                      }}
                     />
                   </div>
 
@@ -261,12 +282,21 @@ const OnlineOrders = () => {
                       type="number"
                       placeholder="Estimated Delivery Time"
                       size="small"
-                      onChange={(e) =>
-                        setSettings((prev) => ({
-                          ...prev,
-                          delivery_estimated_time: e.target.value,
-                        }))
-                      }
+                      inputProps={{ min: 0, max: 30 }}
+                      onKeyDown={(e) => {
+                        if (["e", "E", "+", "-"].includes(e.key)) {
+                          e.preventDefault();
+                        }
+                      }}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        if (value === "" || (Number(value) >= 0 && Number(value) <= 30)) {
+                          setSettings((prev) => ({
+                            ...prev,
+                            delivery_estimated_time: value,
+                          }));
+                        }
+                      }}
                     />
                   </div>
                 </div>
@@ -463,12 +493,21 @@ const OnlineOrders = () => {
                         label="Delivery Charges"
                         value={settings.order_shipping_price}
                         type="number"
-                        onChange={(e) =>
-                          setSettings((prev) => ({
-                            ...prev,
-                            order_shipping_price: e.target.value,
-                          }))
-                        }
+                        inputProps={{ min: 0, max: 50 }}
+                        onKeyDown={(e) => {
+                          if (["e", "E", "+", "-"].includes(e.key)) {
+                            e.preventDefault();
+                          }
+                        }}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          if (value === "" || (Number(value) >= 0 && Number(value) <= 50)) {
+                            setSettings((prev) => ({
+                              ...prev,
+                              order_shipping_price: value,
+                            }));
+                          }
+                        }}
                       />
 
                       <TextField
@@ -476,12 +515,21 @@ const OnlineOrders = () => {
                         label="Estimated Delivery Time (mins)"
                         value={settings.delivery_estimated_time}
                         type="number"
-                        onChange={(e) =>
-                          setSettings((prev) => ({
-                            ...prev,
-                            delivery_estimated_time: e.target.value,
-                          }))
-                        }
+                        inputProps={{ min: 0, max: 30 }}
+                        onKeyDown={(e) => {
+                          if (["e", "E", "+", "-"].includes(e.key)) {
+                            e.preventDefault();
+                          }
+                        }}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          if (value === "" || (Number(value) >= 0 && Number(value) <= 30)) {
+                            setSettings((prev) => ({
+                              ...prev,
+                              delivery_estimated_time: value,
+                            }));
+                          }
+                        }}
                       />
 
                     </div>

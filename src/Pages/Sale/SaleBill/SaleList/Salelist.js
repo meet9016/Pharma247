@@ -26,7 +26,7 @@ import { IoLogoWhatsapp } from "react-icons/io";
 import usePermissions, {
   hasPermission,
 } from "../../../../componets/permission";
-import { toast } from "react-toastify";
+import { toast, ToastContainer } from "react-toastify";
 import { format, subDays } from "date-fns";
 import CloseIcon from "@mui/icons-material/Close";
 import DatePicker from "react-datepicker";
@@ -48,6 +48,7 @@ const Salelist = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isDownloadLoading, setIsDownloadLoading] = useState(false);
   const [loadingRowId, setLoadingRowId] = useState(null);
+  const [whatsappLoadingId, setWhatsappLoadingId] = useState(null);
   const history = useHistory();
   const [tableData, setTableData] = useState([]);
   const rowsPerPage = 10;
@@ -229,43 +230,37 @@ const Salelist = () => {
   };
 
   const handleWhatsAppmsg = async (bill) => {
-    if (!bill || !bill.mobile_numbr || bill.mobile_numbr.length !== 10) {
-      console.error("Invalid mobile number");
-      return;
-    }
+    if (!bill || !bill.id) return;
 
     let data = new FormData();
-    data.append("id", bill.id);
-    setIsLoading(true);
+    data.append("sale_bill_id", bill.id);
+    setWhatsappLoadingId(bill.id);
 
     try {
-      const response = await axios.post("sales-pdf-downloads", data, {
+      const response = await axios.post("send-sale-bill-whatsapp", data, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
       });
 
-      if (response.data?.data?.pdf_url) {
-        const PDFURL = response.data.data.pdf_url;
-        setIsLoading(false);
-        setPDFURL(PDFURL);
-
-        const message = `Dear ${bill.name},\n\nYour invoice for &#8377;${bill.net_amt
-          } is ready.\n\nClick the link below to download:\n${PDFURL}\n\nFor any queries, contact us: ${localStorage.getItem(
-            "contact"
-          )}\n\nThank you,\n${localStorage.getItem("UserName")}`;
-
-        const encodedMessage = encodeURIComponent(message);
-        const whatsappURL = `https://wa.me/91${bill.mobile_numbr}?text=${encodedMessage}`;
-
-        window.open(whatsappURL, "_blank");
+      toast.dismiss();
+      const msg = response?.data?.message || response?.data?.meassage || response?.data?.msg;
+      if (response?.data?.status === 200 || response?.data?.status === true) {
+        toast.success(msg || "Sale bill PDF sent to WhatsApp successfully.");
+      } else if (response?.data?.status === 400 || response?.data?.status === false) {
+        toast.error(msg || "Failed to send WhatsApp message");
       } else {
-        console.error("PDF URL not found in response");
-        setIsLoading(false);
+        toast.success(msg || "Sale bill PDF sent to WhatsApp successfully.");
       }
     } catch (error) {
       console.error("API error:", error);
-      setIsLoading(false);
+      toast.dismiss();
+      const errMsg =
+        error?.response?.data?.message ||
+        error?.response?.data?.meassage ||
+        error?.response?.data?.msg ||
+        "Failed to send WhatsApp message";
+      toast.error(errMsg);
       if (error?.response?.status === 401) {
         localStorage.removeItem("token");
         localStorage.removeItem("userId");
@@ -273,6 +268,8 @@ const Salelist = () => {
         localStorage.clear();
         history.push("/");
       }
+    } finally {
+      setWhatsappLoadingId(null);
     }
   };
 
@@ -310,8 +307,19 @@ const Salelist = () => {
 
   return (
     <>
+      <ToastContainer
+        position="top-right"
+        autoClose={5000}
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+      />
       <div>
-        
+
 
         <div
           style={{
@@ -562,11 +570,24 @@ const Salelist = () => {
                                     history.push(`/saleView/${row.id}`);
                                   }}
                                 />
-                                {loadingRowId === row.id ? <CircularProgress size={16} /> : <FaFilePdf className=" primary hover:secondary" onClick={() => pdfGenerator(row.id)} />}
-                                {hasPermission(permissions, "sale whatsapp bill status check") && (
+                                {loadingRowId === row.id ? (
+                                  <CircularProgress size={16} />
+                                ) : (
+                                  <FaFilePdf
+                                    className=" primary hover:secondary"
+                                    onClick={() => pdfGenerator(row.id)}
+                                  />
+                                )}
+                                {whatsappLoadingId === row.id ? (
+                                  <CircularProgress size={16} />
+                                ) : (
                                   <IoLogoWhatsapp
                                     className="w-5 h-5 primary hover:text-secondary cursor-pointer"
-                                    onClick={() => handleWhatsAppmsg(row)}
+                                    title="Send WhatsApp Bill"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleWhatsAppmsg(row);
+                                    }}
                                   />
                                 )}
                               </div>
