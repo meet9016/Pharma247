@@ -299,7 +299,6 @@ const DistributerView = () => {
 
   return (
     <>
-      
       {isLoading ? (
         <div className="loader-container ">
           <Loader />
@@ -740,10 +739,10 @@ const DistributerView = () => {
                             fontWeight: "600",
                           }}
                         >
-<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px', width: '100%' }}>
-  { !isLoading && <img src="/distributor.png" alt="No Items Available" style={{ maxWidth: '300px', height: 'auto' }} /> }
-</div>
-</td>
+                          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px', width: '100%' }}>
+                            {!isLoading && <img src="/distributor.png" alt="No Items Available" style={{ maxWidth: '300px', height: 'auto' }} />}
+                          </div>
+                        </td>
                       </tr>
                     )}
                   </tbody>

@@ -37,6 +37,15 @@ export const hasPermission = (permissions, permissionKey) => {
   return permissions.some(permission => permission[permissionKey] === true);
 };
 
+const SEHAT_ALLOWED_MOBILE = "9558822345";
+
+/** Returns true only when the logged-in user mobile matches the Sehat Point owner account. */
+export const canAccessSehatPoint = () => {
+  const rawContact = localStorage.getItem("contact") || "";
+  const normalized = String(rawContact).replace(/\D/g, "").slice(-10);
+  return normalized === SEHAT_ALLOWED_MOBILE;
+};
+
 export const ProtectedRoute = ({ component: Component, requiredPermission, ...rest }) => {
   const permissions = usePermissions();
 

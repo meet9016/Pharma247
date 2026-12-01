@@ -20,7 +20,7 @@ import axios from "axios";
 import { IconButton, } from "@mui/material";
 import Tooltip from "@mui/material/Tooltip";
 import { MdWatchLater } from "react-icons/md";
-import usePermissions, { hasPermission } from "../componets/permission";
+import usePermissions, { canAccessSehatPoint, hasPermission } from "../componets/permission";
 import { toast, ToastContainer } from "react-toastify";
 import Search from "./Search";
 import { Typography } from "@mui/material";
@@ -595,15 +595,17 @@ const Header = () => {
                             </span>
                           </Link>
                         </li>
-                        <li className="block border-b-2">
-                          <Link to="/sehatPoints">
-                            <span
-                              className="bg-white hover:bg-[var(--color2)]   transition-all py-2 px-4 block whitespace-no-wrap  text-black  hover:text-white flex"
-                              href=""
-                            >Sehat Point
-                            </span>
-                          </Link>
-                        </li>
+                        {canAccessSehatPoint() && (
+                          <li className="block border-b-2">
+                            <Link to="/sehatPoints">
+                              <span
+                                className="bg-white hover:bg-[var(--color2)]   transition-all py-2 px-4 block whitespace-no-wrap  text-black  hover:text-white flex"
+                                href=""
+                              >Sehat Point
+                              </span>
+                            </Link>
+                          </li>
+                        )}
                         <li className="block border-b-2">
                           <Link to="/activity-log">
                             <span
@@ -1266,15 +1268,17 @@ const Header = () => {
                         </span>
                       </Link>
                     </li>
-                    <li className="block border-b border-black">
-                      <Link to="/sehatPoints">
-                        <span
-                          className="bg-slate-300  py-2 px-4 pr-12 block whitespace-no-wrap  text-black flex"
-                          href=""
-                        >Sehat Point
-                        </span>
-                      </Link>
-                    </li>
+                    {canAccessSehatPoint() && (
+                      <li className="block border-b border-black">
+                        <Link to="/sehatPoints">
+                          <span
+                            className="bg-slate-300  py-2 px-4 pr-12 block whitespace-no-wrap  text-black flex"
+                            href=""
+                          >Sehat Point
+                          </span>
+                        </Link>
+                      </li>
+                    )}
                     <li className="block border-b border-black">
                       <Link to="/activity-log">
                         <span

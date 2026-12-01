@@ -370,6 +370,117 @@ const DistributerList = () => {
       setFile(null);
       setFileError("Please select only CSV file.");
     }
+    e.target.value = "";
+  };
+
+  const parseCSV = (text) => {
+    const cleanText = text.replace(/^\uFEFF/, "");
+    const rows = [];
+    let currentRow = [];
+    let currentField = "";
+    let inQuotes = false;
+
+    for (let i = 0; i < cleanText.length; i++) {
+      const char = cleanText[i];
+      const nextChar = cleanText[i + 1];
+
+      if (inQuotes) {
+        if (char === '"' && nextChar === '"') {
+          currentField += '"';
+          i++;
+        } else if (char === '"') {
+          inQuotes = false;
+        } else {
+          currentField += char;
+        }
+      } else {
+        if (char === '"') {
+          inQuotes = true;
+        } else if (char === ",") {
+          currentRow.push(currentField);
+          currentField = "";
+        } else if (char === "\r" && nextChar === "\n") {
+          currentRow.push(currentField);
+          rows.push(currentRow);
+          currentRow = [];
+          currentField = "";
+          i++;
+        } else if (char === "\n" || char === "\r") {
+          currentRow.push(currentField);
+          rows.push(currentRow);
+          currentRow = [];
+          currentField = "";
+        } else {
+          currentField += char;
+        }
+      }
+    }
+
+    if (currentField.length > 0 || currentRow.length > 0) {
+      currentRow.push(currentField);
+      rows.push(currentRow);
+    }
+
+    return rows.filter((row) => row.some((cell) => cell.trim() !== ""));
+  };
+
+  const validateDistributorCSV = async (csvFile) => {
+    const text = await csvFile.text();
+    const rows = parseCSV(text);
+
+    if (rows.length <= 1) {
+      return ["CSV file is empty or contains no distributor records."];
+    }
+
+    const headers = rows[0].map((h) => h.trim().toLowerCase().replace(/\s+/g, "_"));
+    const mobileRegex = /^[0-9]{10}$/;
+    const gstRegex = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+
+    const phoneCols = ["phone_number", "mobile", "mobile_no", "phone", "contact_no"]
+      .map((col) => headers.indexOf(col))
+      .filter((idx) => idx !== -1);
+    const whatsappCols = ["whatsapp_number", "whatsapp", "whatsapp_no"]
+      .map((col) => headers.indexOf(col))
+      .filter((idx) => idx !== -1);
+    const gstCols = ["gst", "gst_no", "gstin", "gst_number"]
+      .map((col) => headers.indexOf(col))
+      .filter((idx) => idx !== -1);
+
+    const validationErrors = [];
+
+    for (let i = 1; i < rows.length; i++) {
+      const row = rows[i];
+      const rowNumber = i + 1;
+
+      phoneCols.forEach((colIdx) => {
+        const val = (row[colIdx] || "").trim();
+        if (val !== "" && !mobileRegex.test(val)) {
+          validationErrors.push(
+            `Row ${rowNumber}: Invalid Mobile Number "${val}" (must be exactly 10 digits only)`
+          );
+        }
+      });
+
+      whatsappCols.forEach((colIdx) => {
+        const val = (row[colIdx] || "").trim();
+        if (val !== "" && !mobileRegex.test(val)) {
+          validationErrors.push(
+            `Row ${rowNumber}: Invalid WhatsApp Number "${val}" (must be exactly 10 digits only)`
+          );
+        }
+      });
+
+      gstCols.forEach((colIdx) => {
+        const val = (row[colIdx] || "").trim().toUpperCase();
+        if (val !== "" && !gstRegex.test(val)) {
+          validationErrors.push(
+            `Row ${rowNumber}: Invalid GST Number "${row[colIdx]?.trim()}" (must be valid 15-character GSTIN e.g. 24AHYPP9817B1ZV)`
+          );
+        }
+      });
+    }
+
+    return validationErrors;
   };
 
 
@@ -387,6 +498,20 @@ const DistributerList = () => {
       setFileError("Please select CSV file.");
       return;
     }
+
+    const csvErrors = await validateDistributorCSV(file);
+    if (csvErrors.length > 0) {
+      const uniqueErrors = [...new Set(csvErrors)];
+      const previewErrors = uniqueErrors.slice(0, 3).join(" | ");
+      const remainingCount = uniqueErrors.length - 3;
+      const errorMessage =
+        remainingCount > 0
+          ? `${previewErrors} (+${remainingCount} more invalid rows)`
+          : previewErrors;
+      setFileError(errorMessage);
+      return;
+    }
+
     let data = new FormData();
     data.append("file", file);
     try {
@@ -408,6 +533,9 @@ const DistributerList = () => {
       if (error.response && error.response.status === 500) {
         toast.dismiss();
         toast.error("Please Select file");
+      } else if (error?.response?.data?.message) {
+        toast.dismiss();
+        toast.error(error.response.data.message);
       }
       console.error("API error:", error);
       if (error?.response?.status === 401) {
@@ -494,7 +622,7 @@ const DistributerList = () => {
         })
         .then((response) => {
           const csvData = response.data.data;
-          if (csvData) {
+          if (Array.isArray(csvData) && csvData.length > 0) {
             const csvString = convertToCSV(csvData);
             const blob = new Blob([csvString], {
               type: "text/csv;charset=utf-8;",
@@ -502,7 +630,7 @@ const DistributerList = () => {
             saveAs(blob, "Distributor.csv");
           }
 
-          setTableData(response.data.data);
+          setTableData(response.data.data || []);
           setIsLoading(false);
         });
     } catch (error) {
@@ -515,17 +643,26 @@ const DistributerList = () => {
         localStorage.clear();
         history.push("/");
       }
+    } finally {
+      setIsDownloadLoading(false);
     }
   };
 
   const convertToCSV = (data) => {
-    const array = [Object.keys(data[0])].concat(data);
+    if (!Array.isArray(data) || data.length === 0) {
+      return "";
+    }
+    const headers = Object.keys(data[0]);
+    const escapeCell = (val) => {
+      if (val === null || val === undefined) return '""';
+      return `"${String(val).replace(/"/g, '""')}"`;
+    };
+    const headerRow = headers.map(escapeCell).join(",");
+    const dataRows = data.map((row) =>
+      headers.map((key) => escapeCell(row[key])).join(",")
+    );
 
-    return array
-      .map((it) => {
-        return Object.values(it).toString();
-      })
-      .join("\n");
+    return [headerRow, ...dataRows].join("\n");
   };
 
   const openFilePopUP = () => {
@@ -570,7 +707,7 @@ const DistributerList = () => {
 
   return (
     <>
-      
+
       <ToastContainer
         position="top-right"
         autoClose={5000}

@@ -10,8 +10,10 @@ import {
   BrowserRouter as Router,
   Switch,
   Route,
+  Redirect,
   useLocation
 } from "react-router-dom/cjs/react-router-dom.min";
+import { canAccessSehatPoint } from './componets/permission';
 // import AddPurchaseReturn from './Pages/Purchase/AddPurchaseReturn';
 import Catagory from './Pages/More/Catagory/Catagory';
 import Itemmaster from './Pages/ItemMaster/Itemmaster';
@@ -554,13 +556,13 @@ function App() {
             </Route>
             <Route path='/sehatPoints'>
               <Protected>
-                <SehatMembersList />
+                {canAccessSehatPoint() ? <SehatMembersList /> : <Redirect to="/errorPage" />}
               </Protected>
             </Route>
 
             <Route path='/SehatView'>
               <Protected>
-                <SehatView />
+                {canAccessSehatPoint() ? <SehatView /> : <Redirect to="/errorPage" />}
               </Protected>
             </Route>
             <Route path='/loyaltyPoints'>

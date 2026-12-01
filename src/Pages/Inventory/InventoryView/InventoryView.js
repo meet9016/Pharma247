@@ -36,6 +36,7 @@ import tablet from "../../../componets/Images/tablet.png";
 import SouthIcon from "@mui/icons-material/South";
 import Loader from "../../../componets/loader/Loader";
 import { MdEdit } from "react-icons/md";
+import { FaPlusCircle } from "react-icons/fa";
 import { toast, ToastContainer } from "react-toastify";
 import DatePicker from "react-datepicker";
 import { addDays, format, subDays } from "date-fns";
@@ -67,6 +68,12 @@ const InventoryView = () => {
   const [packList, setPackList] = useState([]);
   const [drugGroup, setDrugGroup] = useState(null);
   const [drugGroupList, setDrugGroupList] = useState([]);
+  const [openCompany, setOpenCompany] = useState(false);
+  const [companyName, setCompanyName] = useState("");
+  const [companyError, setCompanyError] = useState("");
+  const [openDrugGroup, setOpenDrugGroup] = useState(false);
+  const [drugGroupName, setDrugGroupName] = useState("");
+  const [drugGroupError, setDrugGroupError] = useState("");
   const token = localStorage.getItem("token");
   const [distributorValue, setDistributorValue] = useState(null);
   const [customerValue, setCustomerValue] = useState(null);
@@ -304,7 +311,7 @@ const InventoryView = () => {
 
 
   // Core List API (backend pagination + search)
-  const listDrougGroup = () => {
+  const listDrougGroup = (newDrugGroupToSelect = null) => {
     setIsLoading(true);
 
     const formData = new FormData();
@@ -314,8 +321,22 @@ const InventoryView = () => {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((response) => {
-        setDrugGroupList(response.data.data || []);
+        const list = response.data.data || [];
+        setDrugGroupList(list);
         setIsLoading(false);
+        if (newDrugGroupToSelect) {
+          const match = list.find(
+            (item) =>
+              (newDrugGroupToSelect.id && item.id == newDrugGroupToSelect.id) ||
+              (newDrugGroupToSelect.name &&
+                item.name?.toLowerCase() === newDrugGroupToSelect.name?.toLowerCase())
+          );
+          if (match) {
+            setDrugGroup(match);
+          } else if (newDrugGroupToSelect.id) {
+            setDrugGroup(newDrugGroupToSelect);
+          }
+        }
       })
       .catch((error) => {
         setIsLoading(false);
@@ -328,6 +349,51 @@ const InventoryView = () => {
           history.push("/");
         }
       });
+  };
+
+  const handleCloseDrugGroup = () => {
+    setOpenDrugGroup(false);
+    setDrugGroupName("");
+    setDrugGroupError("");
+  };
+
+  const submitDrugGroup = async () => {
+    if (!drugGroupName.trim()) {
+      setDrugGroupError("Drug Group Name is required");
+      return;
+    }
+    setDrugGroupError("");
+
+    let data = new FormData();
+    data.append("name", drugGroupName.trim());
+
+    try {
+      const response = await axios.post("drug-group-store", data, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      toast.dismiss();
+      toast.success(response.data.message || "Drug Group added successfully");
+      const createdDrugGroup = response.data.data;
+
+      setOpenDrugGroup(false);
+      setDrugGroupName("");
+      setDrugGroupError("");
+      listDrougGroup(createdDrugGroup || { name: drugGroupName.trim() });
+    } catch (error) {
+      console.error("API error:", error);
+      toast.dismiss();
+      toast.error(error?.response?.data?.message || "Failed to add drug group");
+      if (error?.response?.status === 401) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("userId");
+        localStorage.removeItem("role");
+        localStorage.clear();
+        history.push("/");
+      }
+    }
   };
 
   // const validationUpdateItem = async () => {
@@ -466,7 +532,7 @@ const InventoryView = () => {
     }
   };
 
-  let listOfCompany = () => {
+  let listOfCompany = (newCompanyToSelect = null) => {
     axios
       .get("company-list", {
         headers: {
@@ -474,7 +540,22 @@ const InventoryView = () => {
         },
       })
       .then((response) => {
-        setCompanyList(response.data.data);
+        const list = response.data.data || [];
+        setCompanyList(list);
+        if (newCompanyToSelect) {
+          const match = list.find(
+            (item) =>
+              (newCompanyToSelect.id && item.id == newCompanyToSelect.id) ||
+              (newCompanyToSelect.company_name &&
+                item.company_name?.toLowerCase() ===
+                newCompanyToSelect.company_name?.toLowerCase())
+          );
+          if (match) {
+            setCompany(match);
+          } else if (newCompanyToSelect.id) {
+            setCompany(newCompanyToSelect);
+          }
+        }
       })
       .catch((error) => {
         console.error("API error:", error);
@@ -486,6 +567,51 @@ const InventoryView = () => {
           history.push("/");
         }
       });
+  };
+
+  const handleCloseCompany = () => {
+    setOpenCompany(false);
+    setCompanyName("");
+    setCompanyError("");
+  };
+
+  const submitCompany = async () => {
+    if (!companyName.trim()) {
+      setCompanyError("Company Name is required");
+      return;
+    }
+    setCompanyError("");
+
+    let data = new FormData();
+    data.append("company_name", companyName.trim());
+
+    try {
+      const response = await axios.post("company-store", data, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      toast.dismiss();
+      toast.success(response.data.message || "Company added successfully");
+      const createdCompany = response.data.data;
+
+      setOpenCompany(false);
+      setCompanyName("");
+      setCompanyError("");
+      listOfCompany(createdCompany || { company_name: companyName.trim() });
+    } catch (error) {
+      console.error("API error:", error);
+      toast.dismiss();
+      toast.error(error?.response?.data?.message || "Failed to add company");
+      if (error?.response?.status === 401) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("userId");
+        localStorage.removeItem("role");
+        localStorage.clear();
+        history.push("/");
+      }
+    }
   };
 
   const listDistributor = async () => {
@@ -2336,7 +2462,14 @@ const InventoryView = () => {
                   />
                 </div>
                 <div className="flex flex-col">
-                  <span className="label primary">Company Name</span>
+                  <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+                    <span className="label primary">Company Name</span>
+                    <FaPlusCircle
+                      className="cursor-pointer primary hover:text-green-800"
+                      style={{ cursor: "pointer" }}
+                      onClick={() => setOpenCompany(true)}
+                    />
+                  </div>
                   <Autocomplete
                     id="combo-box-demo"
                     options={companyList}
@@ -2346,7 +2479,7 @@ const InventoryView = () => {
                     value={company}
                     onChange={(e, value) => setCompany(value)}
                     // sx={{ width: 250 }}
-                    getOptionLabel={(option) => option.company_name}
+                    getOptionLabel={(option) => option.company_name || ""}
                     renderInput={(params) => (
                       <TextField
                         autoComplete="off"
@@ -2357,7 +2490,14 @@ const InventoryView = () => {
                   />
                 </div>
                 <div className="flex flex-col">
-                  <span className="label primary">DrugGroup</span>
+                  <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+                    <span className="label primary">DrugGroup</span>
+                    <FaPlusCircle
+                      className="cursor-pointer primary hover:text-green-800"
+                      style={{ cursor: "pointer" }}
+                      onClick={() => setOpenDrugGroup(true)}
+                    />
+                  </div>
                   <Autocomplete
                     id="combo-box-demo"
                     className="w-full"
@@ -2366,7 +2506,7 @@ const InventoryView = () => {
                     value={drugGroup}
                     // sx={{ width: 250 }}
                     onChange={(e, value) => setDrugGroup(value)}
-                    getOptionLabel={(option) => option.name}
+                    getOptionLabel={(option) => option.name || ""}
                     renderInput={(params) => (
                       <TextField
                         autoComplete="off"
@@ -2421,6 +2561,200 @@ const InventoryView = () => {
             <Button variant="contained" color="error" onClick={resetAddDialog}>
               Cancel
             </Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* DrugGroup dialog Box */}
+        <Dialog
+          id="modal"
+          className="custom-dialog form-dialog add-company-dialog"
+          open={openDrugGroup}
+          onClose={handleCloseDrugGroup}
+          sx={{ zIndex: 1400 }}
+        >
+          <DialogTitle id="alert-dialog-title" className="primary">
+            Add Drug Group
+          </DialogTitle>
+          <IconButton
+            aria-label="close"
+            onClick={handleCloseDrugGroup}
+            sx={{
+              position: "absolute",
+              right: 8,
+              top: 8,
+              color: "#ffffff",
+            }}
+          >
+            <CloseIcon />
+          </IconButton>
+          <DialogContent>
+            <div className="dialog pt-4" style={{ padding: "0px 0px" }}>
+              <label className="mb-2">
+                Drug Group Name <span style={{ color: "red" }}>*</span>
+              </label>
+
+              <TextField
+                id="outlined-drug-group-name"
+                placeholder="Enter DrugGroup Name"
+                type="text"
+                size="small"
+                style={{ width: "100%" }}
+                value={drugGroupName}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  const capitalized =
+                    value.charAt(0).toUpperCase() + value.slice(1);
+                  setDrugGroupName(capitalized);
+                  setDrugGroupError("");
+                }}
+                required
+                error={!!drugGroupError}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    submitDrugGroup();
+                  }
+                }}
+                sx={{
+                  width: "100%",
+                  "& .MuiOutlinedInput-root": {
+                    "& .MuiOutlinedInput-notchedOutline": {
+                      borderColor: drugGroupError
+                        ? "#d32f2f !important"
+                        : "rgba(0,0,0,0.38)",
+                    },
+                    "&:hover .MuiOutlinedInput-notchedOutline": {
+                      borderColor: drugGroupError
+                        ? "#d32f2f"
+                        : "var(--color1)",
+                    },
+                    "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
+                      borderColor: drugGroupError
+                        ? "#d32f2f"
+                        : "var(--color1)",
+                    },
+                  },
+                }}
+              />
+              {drugGroupError && (
+                <div
+                  style={{
+                    color: "red",
+                    fontSize: "12px",
+                    marginTop: "4px",
+                  }}
+                >
+                  {drugGroupError}
+                </div>
+              )}
+            </div>
+          </DialogContent>
+          <DialogActions>
+            <div className="row" style={{ justifyContent: "flex-end" }}>
+              <Button
+                type="submit"
+                variant="contained"
+                sx={{
+                  backgroundColor: "#3f6212",
+                  "&:hover": { backgroundColor: "#3f6212" },
+                }}
+                onClick={submitDrugGroup}
+                disabled={!drugGroupName}
+              >
+                Submit
+              </Button>
+            </div>
+          </DialogActions>
+        </Dialog>
+
+        {/* Company Dialog Box */}
+        <Dialog
+          id="modal"
+          className="custom-dialog add-company-dialog"
+          open={openCompany}
+          onClose={handleCloseCompany}
+          sx={{ zIndex: 1400 }}
+        >
+          <DialogTitle id="alert-dialog-title" className="primary">
+            Add Company
+          </DialogTitle>
+          <IconButton
+            aria-label="close"
+            onClick={handleCloseCompany}
+            sx={{
+              position: "absolute",
+              right: 8,
+              top: 8,
+              color: "#ffffff",
+            }}
+          >
+            <CloseIcon />
+          </IconButton>
+          <DialogContent sx={{ padding: "0px 24px !important" }}>
+            <div className="dialog pt-4">
+              <label className="mb-2">
+                Company Name <span style={{ color: "red" }}>*</span>
+              </label>
+              <TextField
+                id="outlined-company-name"
+                placeholder="Enter Company Name"
+                type="text"
+                size="small"
+                style={{ width: "100%" }}
+                value={companyName}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  const capitalized =
+                    value.charAt(0).toUpperCase() + value.slice(1);
+                  setCompanyName(capitalized);
+                  setCompanyError("");
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    submitCompany();
+                  }
+                }}
+                error={!!companyError}
+                sx={{
+                  width: "100%",
+                  "& .MuiOutlinedInput-root": {
+                    "&.Mui-error fieldset": {
+                      borderColor: "red !important",
+                    },
+                    "&.Mui-focused.Mui-error fieldset": {
+                      borderColor: "red !important",
+                    },
+                  },
+                }}
+                required
+              />
+              {companyError && (
+                <div
+                  style={{
+                    color: "red",
+                    fontSize: "12px",
+                    marginTop: "4px",
+                  }}
+                >
+                  {companyError}
+                </div>
+              )}
+            </div>
+          </DialogContent>
+          <DialogActions style={{ padding: "20px 24px" }}>
+            <div className="row" style={{ justifyContent: "flex-end" }}>
+              <Button
+                sx={{
+                  backgroundColor: "#3f6212",
+                  "&:hover": { backgroundColor: "#3f6212" },
+                }}
+                type="submit"
+                onClick={submitCompany}
+                variant="contained"
+                disabled={!companyName}
+              >
+                Submit
+              </Button>
+            </div>
           </DialogActions>
         </Dialog>
 

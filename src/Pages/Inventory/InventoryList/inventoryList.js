@@ -1105,21 +1105,152 @@ const InventoryList = () => {
   };
   /*<======================================================================== handle downoload batchwise data  ===============================================================> */
 
+  const selectedItemsMapRef = useRef({});
+
+  useEffect(() => {
+    if (Array.isArray(data)) {
+      data.forEach((item) => {
+        if (item?.id !== undefined && item?.id !== null) {
+          selectedItemsMapRef.current[item.id] = item;
+        }
+      });
+    }
+  }, [data]);
+
+  const fetchFilteredInventoryForExport = async () => {
+    const stockValue = Array.isArray(selectedOptionStock)
+      ? ""
+      : selectedOptionStock || "";
+    const locationValue = location == null ? "" : location;
+    const manufacturerId = manufacturer == null ? "" : manufacturer?.id || "";
+    const drugGroupId = drugGroup == null ? "" : drugGroup?.id || "";
+
+    const buildFormData = () => {
+      const formData = new FormData();
+      formData.append("search", searchItem || "");
+      formData.append("item", selectedOption || "");
+      formData.append("category", selectedCategoryIds.join(","));
+      formData.append("package", selectedPackgingIds.join(","));
+      formData.append("stock", stockValue);
+      formData.append("manufacturer", manufacturerId);
+      formData.append("drug_group", drugGroupId);
+      formData.append("gst", selectedGstIds.join(","));
+      formData.append("location", locationValue);
+      formData.append("hsn_code", hsnCode || "");
+      formData.append("margin_end", marginEnd || "");
+      formData.append("margin_start", marginStart || "");
+      formData.append("mrp_end", mrpEnd || "");
+      formData.append("mrp_start", mrpStart || "");
+      formData.append("ptr_start", ptrStart || "");
+      formData.append("ptr_end", ptrEnd || "");
+      formData.append("expired", selectedOptionExpiry.join(","));
+      if (activeMissingFilter) {
+        formData.append(activeMissingFilter, "1");
+      }
+      return formData;
+    };
+
+    const baseParams = {
+      search: searchItem || "",
+      item: selectedOption || "",
+      category: selectedCategoryIds.join(","),
+      package: selectedPackgingIds.join(","),
+      stock: stockValue,
+      manufacturer: manufacturerId,
+      drug_group: drugGroupId,
+      gst: selectedGstIds.join(","),
+      location: locationValue,
+      hsn_code: hsnCode || "",
+      margin_end: marginEnd || "",
+      margin_start: marginStart || "",
+      mrp_start: mrpStart || "",
+      mrp_end: mrpEnd || "",
+      ptr_start: ptrStart || "",
+      ptr_end: ptrEnd || "",
+      expired: selectedOptionExpiry.join(","),
+      ...(activeMissingFilter ? { [activeMissingFilter]: "1" } : {}),
+    };
+
+    let allRows = [];
+    let currentPageNum = 1;
+    let pageLimit = 500;
+    let totalCount = 0;
+
+    while (currentPageNum <= 200) {
+      const response = await axios.post("item-search?", buildFormData(), {
+        params: {
+          ...baseParams,
+          page: currentPageNum,
+          limit: pageLimit,
+        },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const batch = Array.isArray(response?.data?.data?.data)
+        ? response.data.data.data
+        : Array.isArray(response?.data?.data)
+          ? response.data.data
+          : [];
+
+      if (batch.length === 0) {
+        break;
+      }
+
+      allRows = allRows.concat(batch);
+
+      if (currentPageNum === 1) {
+        totalCount = Number(batch[0]?.count) || batch.length;
+        if (batch.length < totalCount && batch.length < pageLimit) {
+          pageLimit = batch.length;
+        }
+      }
+
+      if (allRows.length >= totalCount || batch.length < pageLimit) {
+        break;
+      }
+
+      currentPageNum += 1;
+    }
+
+    return allRows;
+  };
+
   const handleFilterData = async () => {
-    let data = new FormData();
     setIsDownloadLoading(true);
     try {
-      await axios
-        .post("item-batch-imports", data, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
-        .then((response) => {
-          setIsDownloadLoading(false);
-          setItemBatchData(response.data.data);
-          exportToCSV(response.data.data);
+      const fetchedRows = await fetchFilteredInventoryForExport();
+      let rowsToExport = [];
+
+      if (selectedItems.length > 0) {
+        const fetchedMap = {};
+        fetchedRows.forEach((item) => {
+          if (item?.id !== undefined && item?.id !== null) {
+            fetchedMap[item.id] = item;
+          }
         });
+        rowsToExport = selectedItems
+          .map(
+            (id) =>
+              fetchedMap[id] ||
+              data.find((item) => item.id === id) ||
+              selectedItemsMapRef.current[id]
+          )
+          .filter(Boolean);
+      } else {
+        rowsToExport = fetchedRows;
+      }
+
+      if (!Array.isArray(rowsToExport) || rowsToExport.length === 0) {
+        toast.dismiss();
+        toast.error("No data found to download.");
+        return;
+      }
+
+      setItemBatchData(rowsToExport);
+      exportToCSV(rowsToExport);
     } catch (error) {
       console.error("API error:", error);
       if (error?.response?.status === 401) {
@@ -1128,24 +1259,59 @@ const InventoryList = () => {
         localStorage.removeItem("role");
         localStorage.clear();
         history.push("/");
+      } else {
+        toast.dismiss();
+        toast.error("Failed to download CSV.");
       }
+    } finally {
+      setIsDownloadLoading(false);
     }
   };
 
-  const exportToCSV = (data) => {
-    const csvRows = data
-      .map((row) => {
-        return Object.values(row)
-          .map((value) => {
-            const escaped = ("" + value).replace(/"/g, '""');
-            return `"${escaped}"`;
-          })
-          .join(",");
-      })
-      .join("\n");
+  const formatCsvCell = (value) => {
+    if (value === null || value === undefined || value === "null") {
+      return '""';
+    }
+    const escaped = String(value).replace(/"/g, '""');
+    return `"${escaped}"`;
+  };
 
-    // Combine the header and rows
-    const csvString = csvRows;
+  const exportToCSV = (rows) => {
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return;
+    }
+
+    const headers = [
+      "Item Name",
+      "Pack",
+      "MRP",
+      "Drug Group",
+      "Stock",
+      "Location",
+      "HSN Code",
+      "Category",
+      "Barcode No",
+    ];
+
+    const headerRow = headers.map((h) => formatCsvCell(h)).join(",");
+
+    const csvRows = rows.map((row) => {
+      const packValue = row?.old_unit ? `1*${row.old_unit}` : "1*1";
+      const values = [
+        row?.iteam_name || "-",
+        packValue,
+        row?.mrp !== undefined && row?.mrp !== null && row?.mrp !== "null" && row?.mrp !== "" ? row.mrp : "-",
+        row?.drug_group_name && row?.drug_group_name !== "null" ? row.drug_group_name : "-",
+        row?.stock !== undefined && row?.stock !== null && row?.stock !== "null" && row?.stock !== "" ? row.stock : "-",
+        row?.location && row?.location !== "null" ? row.location : "-",
+        row?.hsn_code && row?.hsn_code !== "null" ? row.hsn_code : "-",
+        row?.item_category_id && row?.item_category_id !== "null" ? row.item_category_id : "-",
+        row?.barcode && row?.barcode !== "null" ? row.barcode : "-",
+      ];
+      return values.map(formatCsvCell).join(",");
+    });
+
+    const csvString = [headerRow, ...csvRows].join("\n");
 
     // Create a Blob object for the CSV and trigger the download
     const blob = new Blob([csvString], { type: "text/csv;charset=utf-8;" });

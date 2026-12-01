@@ -63,18 +63,18 @@ const Package = () => {
         if (response.data.status === 401) {
           history.push('/');
           localStorage.clear();
-        }      
+        }
       })
       .catch((error) => {
         setIsLoading(false);
         console.error("API error:", error);
-           if (error?.response?.status === 401) {
-        localStorage.removeItem("token");
-        localStorage.removeItem("userId");
-        localStorage.removeItem("role");
-        localStorage.clear();
-        history.push("/");
-      }
+        if (error?.response?.status === 401) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("userId");
+          localStorage.removeItem("role");
+          localStorage.clear();
+          history.push("/");
+        }
 
       });
   };
@@ -155,7 +155,7 @@ const Package = () => {
     } catch (error) {
       alert("404 error");
       console.error("Error deleting item:", error);
-         if (error?.response?.status === 401) {
+      if (error?.response?.status === 401) {
         localStorage.removeItem("token");
         localStorage.removeItem("userId");
         localStorage.removeItem("role");
@@ -190,12 +190,12 @@ const Package = () => {
       if (!packageName) {
         newErrors.packageName = 'Package Name is required';
         toast.dismiss();
-toast.error(newErrors.packageName)
+        toast.error(newErrors.packageName)
       }
       // else if (!unitList) {
       //   newErrors.unitList = 'Unit is required';
       //   toast.dismiss();
-// toast.error(newErrors.unitList)
+      // toast.error(newErrors.unitList)
       // }
       setErrors(newErrors);
       const isValid = Object.keys(newErrors).length === 0;
@@ -210,12 +210,12 @@ toast.error(newErrors.packageName)
       if (!packageName) {
         newErrors.packageName = 'Package Name is required';
         toast.dismiss();
-toast.error(newErrors.packageName)
+        toast.error(newErrors.packageName)
       }
       // else if (!unitList) {
       //   newErrors.units = 'Unit is required';
       //   toast.dismiss();
-// toast.error(newErrors.unitList)
+      // toast.error(newErrors.unitList)
       // }
       setErrors(newErrors);
       const isValid = Object.keys(newErrors).length === 0;
@@ -243,8 +243,8 @@ toast.error(newErrors.packageName)
       ).then((response) => {
         PackageList();
         setOpenAddPopUp(false);
-         toast.dismiss();
-toast.success(response.data.message);
+        toast.dismiss();
+        toast.success(response.data.message);
         setPackageName('');
         setUnits();
         setUnitList([]);
@@ -258,11 +258,11 @@ toast.success(response.data.message);
       if (error.response.data.status == 400) {
 
         toast.dismiss();
-toast.error(error.response.data.message)
+        toast.error(error.response.data.message)
 
       }
       console.error("API error:", error);
-         if (error?.response?.status === 401) {
+      if (error?.response?.status === 401) {
         localStorage.removeItem("token");
         localStorage.removeItem("userId");
         localStorage.removeItem("role");
@@ -293,8 +293,8 @@ toast.error(error.response.data.message)
         setPackageName('');
         // setUnits('');
         // setUnitList([]);
-         toast.dismiss();
-toast.success(response.data.message);
+        toast.dismiss();
+        toast.success(response.data.message);
         if (response.data.status === 401) {
           history.push('/');
           localStorage.clear();
@@ -304,9 +304,9 @@ toast.success(response.data.message);
       setIsLoading(false);
       if (error.response.data.status == 400) {
         toast.dismiss();
-toast.error(error.response.data.message)
+        toast.error(error.response.data.message)
       }
-         if (error?.response?.status === 401) {
+      if (error?.response?.status === 401) {
         localStorage.removeItem("token");
         localStorage.removeItem("userId");
         localStorage.removeItem("role");
@@ -320,8 +320,8 @@ toast.error(error.response.data.message)
   return (
 
     <div >
-      
-        <ToastContainer
+
+      <ToastContainer
 
         position="top-right"
         autoClose={5000}
@@ -366,11 +366,11 @@ toast.error(error.response.data.message)
 
                     {packageAllData.length === 0 ? (
                       <tr>
-                        <td colSpan={packageColumns.length + 2} style={{ textAlign: 'center', color: 'gray' ,borderRadius: "10px 10px 10px 10px" }}>
-<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px', width: '100%' }}>
-  { !isLoading && <img src="/no-data.png" alt="No Items Available" style={{ maxWidth: '300px', height: 'auto' }} /> }
-</div>
-</td>
+                        <td colSpan={packageColumns.length + 2} style={{ textAlign: 'center', color: 'gray', borderRadius: "10px 10px 10px 10px" }}>
+                          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px', width: '100%' }}>
+                            {!isLoading && <img src="/no-data.png" alt="No Items Available" style={{ maxWidth: '300px', height: 'auto' }} />}
+                          </div>
+                        </td>
                       </tr>
                     ) :
                       (packageAllData?.map((item, index) => (
@@ -434,7 +434,7 @@ toast.error(error.response.data.message)
                       <div style={{ display: 'flex', flexDirection: 'column' }}>
                         <span className="label primary">Package Name</span>
                         <TextField
-                 autoComplete="off"
+                          autoComplete="off"
                           id="outlined-multiline-static"
                           size="small"
                           placeholder="Package Name"

@@ -437,7 +437,7 @@ const LoginSignup = () => {
         if (response.data.status === 200) {
           const { token, id, name, role, iss_audit, status, phone_number, email, } = response.data.data;
           localStorage.setItem("token", token);
-          localStorage.setItem("contact", phone_number);
+          localStorage.setItem("contact", phone_number || mobile);
           localStorage.setItem("userId", id);
           localStorage.setItem("UserName", name);
           localStorage.setItem("role", role);

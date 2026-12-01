@@ -193,7 +193,6 @@ const CustomerView = () => {
   };
   return (
     <>
-      
       {isLoading ? (
         <div className="loader-container ">
           <Loader />

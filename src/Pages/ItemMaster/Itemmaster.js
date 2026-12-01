@@ -1696,9 +1696,48 @@ const Itemmaster = () => {
                             padding: "8.5px 12px !important",
                           },
                         }}
+                        MenuProps={{
+                          PaperProps: {
+                            sx: {
+                              maxHeight: 320,
+                              borderRadius: "10px",
+                              boxShadow: "0 6px 20px rgba(0,0,0,0.12)",
+                              "& .MuiList-root": {
+                                display: "grid",
+                                gridTemplateColumns: {
+                                  xs: "repeat(2, 1fr)",
+                                  sm: "repeat(3, 1fr)",
+                                },
+                                gap: "4px",
+                                padding: "8px",
+                              },
+                            },
+                          },
+                        }}
                       >
                         {packList.map((option) => (
-                          <MenuItem key={option.id} value={option.id}>
+                          <MenuItem
+                            key={option.id}
+                            value={option.id}
+                            sx={{
+                              borderRadius: "6px",
+                              fontSize: "13px",
+                              padding: "6px 12px",
+                              whiteSpace: "nowrap",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              "&:hover": {
+                                backgroundColor: "rgba(63, 98, 18, 0.08)",
+                              },
+                              "&.Mui-selected": {
+                                backgroundColor: "var(--color1) !important",
+                                color: "#ffffff !important",
+                              },
+                              "&.Mui-selected:hover": {
+                                backgroundColor: "var(--color1) !important",
+                              },
+                            }}
+                          >
                             {option.packging_name}
                           </MenuItem>
                         ))}
@@ -2275,7 +2314,7 @@ const Itemmaster = () => {
 
               </div>
 
-              <div className="row item_add_box_1">
+              {/* <div className="row item_add_box_1">
                 <div className="w-full pt-4">
                   <label className="label block text-sm font-medium text-gray-700 mb-2">
                     Message
@@ -2295,10 +2334,8 @@ const Itemmaster = () => {
                       style: { textTransform: "capitalize" }, // ✅ applies to textarea
                     }}
                   />
-
-
                 </div>
-              </div>
+              </div> */}
 
               <div className="item_add_box_1" style={{ display: "flex", justifyContent: "flex-end" }}>
                 <Button

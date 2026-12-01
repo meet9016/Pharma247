@@ -61,6 +61,7 @@ const CustomerList = () => {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const token = localStorage.getItem("token");
   const [file, setFile] = useState(null);
+  const [fileError, setFileError] = useState("");
   const [errors, setErrors] = useState({});
   const [buttonLabel, setButtonLabel] = useState("");
   const [isEditMode, setIsEditMode] = useState(false);
@@ -160,7 +161,7 @@ const CustomerList = () => {
         })
         .then((response) => {
           const csvData = response.data.data;
-          if (csvData) {
+          if (Array.isArray(csvData) && csvData.length > 0) {
             const csvString = convertToCSV(csvData);
             const blob = new Blob([csvString], {
               type: "text/csv;charset=utf-8;",
@@ -168,7 +169,7 @@ const CustomerList = () => {
             saveAs(blob, "customers.csv");
           }
 
-          setTableData(response.data.data);
+          setTableData(response.data.data || []);
           if (response.data.status === 401) {
             history.push("/");
             localStorage.clear();
@@ -185,17 +186,26 @@ const CustomerList = () => {
         localStorage.clear();
         history.push("/");
       }
+    } finally {
+      setIsDownloadLoading(false);
     }
   };
 
   const convertToCSV = (data) => {
-    const array = [Object.keys(data[0])].concat(data);
+    if (!Array.isArray(data) || data.length === 0) {
+      return "";
+    }
+    const headers = Object.keys(data[0]);
+    const escapeCell = (val) => {
+      if (val === null || val === undefined) return '""';
+      return `"${String(val).replace(/"/g, '""')}"`;
+    };
+    const headerRow = headers.map(escapeCell).join(",");
+    const dataRows = data.map((row) =>
+      headers.map((key) => escapeCell(row[key])).join(",")
+    );
 
-    return array
-      .map((it) => {
-        return Object.values(it).toString();
-      })
-      .join("\n");
+    return [headerRow, ...dataRows].join("\n");
   };
 
   const handleChange = (e) => {
@@ -383,7 +393,141 @@ const CustomerList = () => {
     }
   };
 
+  const parseCSV = (text) => {
+    const cleanText = text.replace(/^\uFEFF/, "");
+    const rows = [];
+    let currentRow = [];
+    let currentField = "";
+    let inQuotes = false;
+
+    for (let i = 0; i < cleanText.length; i++) {
+      const char = cleanText[i];
+      const nextChar = cleanText[i + 1];
+
+      if (inQuotes) {
+        if (char === '"' && nextChar === '"') {
+          currentField += '"';
+          i++;
+        } else if (char === '"') {
+          inQuotes = false;
+        } else {
+          currentField += char;
+        }
+      } else {
+        if (char === '"') {
+          inQuotes = true;
+        } else if (char === ",") {
+          currentRow.push(currentField);
+          currentField = "";
+        } else if (char === "\r" && nextChar === "\n") {
+          currentRow.push(currentField);
+          rows.push(currentRow);
+          currentRow = [];
+          currentField = "";
+          i++;
+        } else if (char === "\n" || char === "\r") {
+          currentRow.push(currentField);
+          rows.push(currentRow);
+          currentRow = [];
+          currentField = "";
+        } else {
+          currentField += char;
+        }
+      }
+    }
+
+    if (currentField.length > 0 || currentRow.length > 0) {
+      currentRow.push(currentField);
+      rows.push(currentRow);
+    }
+
+    return rows.filter((row) => row.some((cell) => cell.trim() !== ""));
+  };
+
+  const validateCustomerCSV = async (csvFile) => {
+    const text = await csvFile.text();
+    const rows = parseCSV(text);
+
+    if (rows.length <= 1) {
+      return ["CSV file is empty or contains no customer records."];
+    }
+
+    const headers = rows[0].map((h) => h.trim().toLowerCase().replace(/\s+/g, "_"));
+    const mobileRegex = /^[0-9]{10}$/;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    const nameCols = ["customer_name", "name"]
+      .map((col) => headers.indexOf(col))
+      .filter((idx) => idx !== -1);
+    const phoneCols = ["mobile_no", "mobile", "mobile_number", "phone_number", "phone", "contact_no"]
+      .map((col) => headers.indexOf(col))
+      .filter((idx) => idx !== -1);
+    const emailCols = ["email_id", "email"]
+      .map((col) => headers.indexOf(col))
+      .filter((idx) => idx !== -1);
+
+    const validationErrors = [];
+
+    for (let i = 1; i < rows.length; i++) {
+      const row = rows[i];
+      const rowNumber = i + 1;
+
+      nameCols.forEach((colIdx) => {
+        const val = (row[colIdx] || "").trim();
+        if (val === "") {
+          validationErrors.push(`Row ${rowNumber}: Customer Name is required`);
+        }
+      });
+
+      phoneCols.forEach((colIdx) => {
+        const val = (row[colIdx] || "").trim();
+        if (val !== "" && !mobileRegex.test(val)) {
+          validationErrors.push(
+            `Row ${rowNumber}: Invalid Mobile Number "${val}" (must be exactly 10 digits only)`
+          );
+        }
+      });
+
+      emailCols.forEach((colIdx) => {
+        const val = (row[colIdx] || "").trim();
+        if (val !== "" && !emailRegex.test(val)) {
+          validationErrors.push(
+            `Row ${rowNumber}: Invalid Email "${val}"`
+          );
+        }
+      });
+    }
+
+    return validationErrors;
+  };
+
   const uploadCustomerFile = async () => {
+    if (!file) {
+      setFileError("*select only .csv File");
+      return;
+    }
+
+    if (
+      !file.name.toLowerCase().endsWith(".csv") &&
+      file.type !== "text/csv"
+    ) {
+      setFileError("*select only .csv File");
+      return;
+    }
+
+    const csvErrors = await validateCustomerCSV(file);
+    if (csvErrors.length > 0) {
+      const uniqueErrors = [...new Set(csvErrors)];
+      const previewErrors = uniqueErrors.slice(0, 3).join(" | ");
+      const remainingCount = uniqueErrors.length - 3;
+      const errorMessage =
+        remainingCount > 0
+          ? `${previewErrors} (+${remainingCount} more invalid rows)`
+          : previewErrors;
+      setFileError(errorMessage);
+      return;
+    }
+
     let data = new FormData();
     data.append("file", file);
     try {
@@ -396,6 +540,10 @@ const CustomerList = () => {
         .then((response) => {
           customerAllData();
           setOpenUpload(false);
+          setFile(null);
+          setFileError("");
+          const inputEl = document.getElementById("file-upload");
+          if (inputEl) inputEl.value = "";
           toast.dismiss();
           toast.success(response.data.message);
         });
@@ -403,6 +551,9 @@ const CustomerList = () => {
       if (error.response && error.response.status === 500) {
         toast.dismiss();
         toast.error("Please Select file");
+      } else {
+        toast.dismiss();
+        toast.error(error?.response?.data?.message || "Failed to upload file.");
       }
       if (error?.response?.status === 401) {
         localStorage.removeItem("token");
@@ -411,8 +562,6 @@ const CustomerList = () => {
         localStorage.clear();
         history.push("/");
       }
-      toast.dismiss();
-      toast.error(error.data.message)
       console.error("API error:", error);
     }
   };
@@ -491,15 +640,8 @@ const CustomerList = () => {
 
   const handleFileChange = (e) => {
     const selectedFile = e.target.files[0];
-    if (selectedFile) {
-      const fileType = selectedFile.type;
-      if (fileType === "text/csv") {
-        setFile(selectedFile);
-      } else {
-        toast.dismiss();
-        toast.error("Please select an Excel or CSV file.");
-      }
-    }
+    setFile(selectedFile || null);
+    setFileError("");
   };
 
   const handleDownload = () => {
@@ -512,6 +654,10 @@ const CustomerList = () => {
     document.body.removeChild(link);
   };
   const openFilePopUP = () => {
+    setFile(null);
+    setFileError("");
+    const inputEl = document.getElementById("file-upload");
+    if (inputEl) inputEl.value = "";
     setOpenUpload(true);
   };
 
@@ -668,7 +814,7 @@ const CustomerList = () => {
 
   return (
     <>
-      
+
       <ToastContainer
         position="top-right"
         autoClose={5000}
@@ -1130,7 +1276,13 @@ const CustomerList = () => {
           </div>
           <IconButton
             aria-label="close"
-            onClick={() => setOpenUpload(false)}
+            onClick={() => {
+              setOpenUpload(false);
+              setFile(null);
+              setFileError("");
+              const inputEl = document.getElementById("file-upload");
+              if (inputEl) inputEl.value = "";
+            }}
             sx={{
               position: "absolute",
               right: 8,
@@ -1158,9 +1310,18 @@ const CustomerList = () => {
                     id="file-upload"
                     onChange={handleFileChange}
                   />
-                  <span className="errorFile" style={{ fontSize: "small" }}>
-                    *select only .csv File
-                  </span>
+                  {fileError && (
+                    <div
+                      style={{
+                        color: "#e53e3e",
+                        fontSize: "12.5px",
+                        fontWeight: 500,
+                        marginTop: "6px",
+                      }}
+                    >
+                      {fileError}
+                    </div>
+                  )}
                 </div>
                 <div className="mt-2">
                   <Button
