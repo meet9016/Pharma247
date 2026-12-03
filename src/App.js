@@ -132,7 +132,7 @@ function HeaderConditional() {
   const location = useLocation();
   const noHeaderRoutes = ['/TrialEnd', '/Register', '/login'];
   const showHeader = location.pathname !== '/' && !noHeaderRoutes.some(path => location.pathname === path || location.pathname.startsWith(path + '/'));
-  
+
   if (showHeader) {
     return <Header />;
   }
@@ -693,7 +693,7 @@ function App() {
               </Protected>
             </Route>
 
-      
+
             <Route path='/gst-sales-bills'>
               <Protected>
                 <SalesBill />
@@ -759,7 +759,7 @@ function App() {
                 <Inventory_Reconciliation />
               </Protected>
             </Route>
-               <Route path='/stock-expiring-items'>
+            <Route path='/stock-expiring-items'>
               <Protected>
                 <Expiring_Items />
               </Protected>

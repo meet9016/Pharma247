@@ -1,5 +1,5 @@
 import CircularProgress from "@mui/material/CircularProgress";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Header from "../../Header";
 import { saveAs } from "file-saver";
 import AssignmentIcon from "@mui/icons-material/Assignment";
@@ -129,8 +129,34 @@ const InventoryList = () => {
   const [openQR, setOpenQR] = useState(false);
   const [barcode, setBarcode] = useState();
   const [selectedIndex, setSelectedIndex] = useState(-1); // -1 means no row is selected
-  const [isAutocompleteFocused, setIsAutocompleteFocused] = useState(false);
+  const isAutocompleteFocusedRef = useRef(false);
+  const setIsAutocompleteFocused = (focused) => {
+    isAutocompleteFocusedRef.current = focused;
+  };
   const autocompleteRef = useRef(null);
+
+  const filterLimitedOptions = useCallback((options, { inputValue }, getLabel) => {
+    if (!Array.isArray(options) || options.length === 0) return [];
+    const query = (inputValue || "").trim().toLowerCase();
+    if (!query) return options.slice(0, 100);
+
+    const startsWithMatches = [];
+    const containsMatches = [];
+    for (let i = 0; i < options.length; i++) {
+      const option = options[i];
+      const label = String(getLabel(option) || "").toLowerCase();
+      if (label.startsWith(query)) {
+        startsWithMatches.push(option);
+        if (startsWithMatches.length >= 100) break;
+      } else if (label.includes(query)) {
+        containsMatches.push(option);
+      }
+    }
+
+    return startsWithMatches.length >= 100
+      ? startsWithMatches
+      : [...startsWithMatches, ...containsMatches.slice(0, 100 - startsWithMatches.length)];
+  }, []);
 
   const [missingData, setmissingData] = useState(false);
 
@@ -143,7 +169,7 @@ const InventoryList = () => {
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (!isAutocompleteFocused) {
+      if (!isAutocompleteFocusedRef.current) {
         if (e.key === "ArrowDown") {
           setSelectedIndex((prevIndex) =>
             prevIndex < data.length - 1 ? prevIndex + 1 : prevIndex
@@ -165,7 +191,7 @@ const InventoryList = () => {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [data, selectedIndex, history, isAutocompleteFocused]);
+  }, [data, selectedIndex, history]);
   /*<=============================================================================== get intial data ======================================================================> */
 
   useEffect(() => {
@@ -1268,6 +1294,64 @@ const InventoryList = () => {
     }
   };
 
+  const getInventoryCsvFileName = () => {
+    const sanitizePart = (val) =>
+      String(val || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "");
+
+    const parts = [];
+
+    if (selectedItems.length > 0) {
+      parts.push("selected_items");
+    }
+
+    const missingFilterNames = {
+      items_with_missing_hsn: "missing_hsn",
+      items_with_invalid_mrp: "missing_mrp",
+      items_with_missing_location: "missing_location",
+      items_with_missing_category: "missing_category",
+      items_with_missing_drug_group: "missing_drug_group",
+    };
+    if (activeMissingFilter) {
+      parts.push(missingFilterNames[activeMissingFilter] || sanitizePart(activeMissingFilter));
+    }
+
+    if (selectedOptionExpiry.length > 0) parts.push("expiry");
+    const stockValue = Array.isArray(selectedOptionStock) ? "" : selectedOptionStock || "";
+    if (stockValue) parts.push("stock");
+    if (selectedOption) parts.push(sanitizePart(selectedOption) || "item_filter");
+    if (selectedCategoryIds.length > 0) parts.push("category");
+    if (selectedPackgingIds.length > 0) parts.push("package");
+    if (manufacturer) {
+      const companySlug = sanitizePart(manufacturer?.company_name);
+      parts.push(companySlug ? `company_${companySlug}` : "company");
+    }
+    if (drugGroup) {
+      const drugSlug = sanitizePart(drugGroup?.name);
+      parts.push(drugSlug ? `drug_group_${drugSlug}` : "drug_group");
+    }
+    if (selectedGstIds.length > 0) parts.push("gst");
+    if (location) {
+      const locSlug = sanitizePart(location);
+      parts.push(locSlug ? `location_${locSlug}` : "location");
+    }
+    if (hsnCode && String(hsnCode).trim()) parts.push("hsn");
+    if (marginStart || marginEnd) parts.push("margin");
+    if (mrpStart || mrpEnd) parts.push("mrp");
+    if (ptrStart || ptrEnd) parts.push("ptr");
+    if (searchItem && String(searchItem).trim()) parts.push("search");
+
+    if (parts.length === 0) {
+      return "total_stock_data.csv";
+    }
+
+    const fileName = parts.join("_").slice(0, 100).replace(/_+$/, "");
+    return `${fileName}_data.csv`;
+  };
+
   const formatCsvCell = (value) => {
     if (value === null || value === undefined || value === "null") {
       return '""';
@@ -1315,7 +1399,7 @@ const InventoryList = () => {
 
     // Create a Blob object for the CSV and trigger the download
     const blob = new Blob([csvString], { type: "text/csv;charset=utf-8;" });
-    saveAs(blob, "item_batch_data.csv");
+    saveAs(blob, getInventoryCsvFileName());
   };
 
 
@@ -1693,7 +1777,10 @@ const InventoryList = () => {
                         }
                       }}
                       sx={{ width: 350 }}
-                      getOptionLabel={(option) => option.company_name}
+                      filterOptions={(options, state) =>
+                        filterLimitedOptions(options, state, (opt) => opt?.company_name)
+                      }
+                      getOptionLabel={(option) => option?.company_name || ""}
                       renderInput={(params) => (
                         <TextField
                           autoComplete="off"
@@ -1731,7 +1818,10 @@ const InventoryList = () => {
                           handleSearch();
                         }
                       }}
-                      getOptionLabel={(option) => option.name}
+                      filterOptions={(options, state) =>
+                        filterLimitedOptions(options, state, (opt) => opt?.name)
+                      }
+                      getOptionLabel={(option) => option?.name || ""}
                       renderInput={(params) => (
                         <TextField
                           autoComplete="off"
@@ -1803,11 +1893,23 @@ const InventoryList = () => {
                           handleSearch();
                         }
                       }}
-                      getOptionLabel={(option) => option}
+                      filterOptions={(options, state) =>
+                        filterLimitedOptions(options, state, (opt) => opt)
+                      }
+                      getOptionLabel={(option) =>
+                        option ? String(option).toUpperCase() : ""
+                      }
                       renderInput={(params) => (
                         <TextField
                           autoComplete="off"
                           {...params}
+                          inputProps={{
+                            ...params.inputProps,
+                            style: {
+                              ...params.inputProps?.style,
+                              textTransform: "uppercase",
+                            },
+                          }}
                           label="Select Location"
                           onFocus={() => setIsAutocompleteFocused(true)}
                           onBlur={() => setIsAutocompleteFocused(false)}
@@ -2818,7 +2920,10 @@ const InventoryList = () => {
                         }
                       }}
                       sx={{ width: 350 }}
-                      getOptionLabel={(option) => option.company_name}
+                      filterOptions={(options, state) =>
+                        filterLimitedOptions(options, state, (opt) => opt?.company_name)
+                      }
+                      getOptionLabel={(option) => option?.company_name || ""}
                       renderInput={(params) => (
                         <TextField
                           autoComplete="off"
@@ -2856,7 +2961,10 @@ const InventoryList = () => {
                           handleSearch();
                         }
                       }}
-                      getOptionLabel={(option) => option.name}
+                      filterOptions={(options, state) =>
+                        filterLimitedOptions(options, state, (opt) => opt?.name)
+                      }
+                      getOptionLabel={(option) => option?.name || ""}
                       renderInput={(params) => (
                         <TextField
                           autoComplete="off"
@@ -2928,11 +3036,23 @@ const InventoryList = () => {
                           handleSearch();
                         }
                       }}
-                      getOptionLabel={(option) => option}
+                      filterOptions={(options, state) =>
+                        filterLimitedOptions(options, state, (opt) => opt)
+                      }
+                      getOptionLabel={(option) =>
+                        option ? String(option).toUpperCase() : ""
+                      }
                       renderInput={(params) => (
                         <TextField
                           autoComplete="off"
                           {...params}
+                          inputProps={{
+                            ...params.inputProps,
+                            style: {
+                              ...params.inputProps?.style,
+                              textTransform: "uppercase",
+                            },
+                          }}
                           label="Select Location"
                           onFocus={() => setIsAutocompleteFocused(true)}
                           onBlur={() => setIsAutocompleteFocused(false)}

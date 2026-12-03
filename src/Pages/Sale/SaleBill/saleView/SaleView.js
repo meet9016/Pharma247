@@ -27,6 +27,11 @@ import { FaShippingFast, FaWalking } from "react-icons/fa";
 import { Modal } from "flowbite-react";
 import { IoMdClose } from "react-icons/io";
 import { toast, ToastContainer } from "react-toastify";
+import {
+  buildBillPdfTitle,
+  openLoadingPdfTab,
+  openPdfWithTitle,
+} from "../../../../utils/pdfHelper";
 
 const SaleView = () => {
   const permissions = usePermissions();
@@ -103,8 +108,13 @@ const SaleView = () => {
       return;
     }
 
+    const pdfTitle = buildBillPdfTitle("Sale Bill PDF", {
+      customerName: tableData?.customer_name || tableData?.name,
+      billNo: tableData?.bill_no,
+    });
+
     // Open a blank tab synchronously to prevent browser popup blockers from blocking window.open
-    const newTab = window.open("", "_blank");
+    const newTab = openLoadingPdfTab(pdfTitle);
 
     let data = new FormData();
     data.append("id", id);
@@ -128,7 +138,7 @@ const SaleView = () => {
       toast.success(response?.data?.message || response?.data?.meassage || "PDF opened successfully");
 
       if (PDFURL) {
-        handlePdf(PDFURL, newTab);
+        handlePdf(PDFURL, newTab, pdfTitle);
       } else {
         if (newTab && !newTab.closed) newTab.close();
         toast.error("PDF URL not found in response");
@@ -150,29 +160,8 @@ const SaleView = () => {
     }
   };
 
-  const handlePdf = (url, targetWindow = null) => {
-    if (!url || typeof url !== "string") {
-      console.error("Invalid URL for the PDF:", url);
-      if (targetWindow && !targetWindow.closed) {
-        targetWindow.close();
-      }
-      return;
-    }
-
-    if (targetWindow && !targetWindow.closed) {
-      targetWindow.location.href = url;
-    } else {
-      const win = window.open(url, "_blank", "noopener,noreferrer");
-      if (!win) {
-        const link = document.createElement("a");
-        link.href = url;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      }
-    }
+  const handlePdf = (url, targetWindow = null, title = "Sale Bill PDF") => {
+    openPdfWithTitle(url, title, targetWindow);
   };
 
   useEffect(() => {

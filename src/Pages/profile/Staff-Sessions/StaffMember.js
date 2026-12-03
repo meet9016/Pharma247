@@ -152,14 +152,15 @@ const StaffMember = () => {
             if (!emailID) newErrors.emailID = 'emailID is required';
             if (!password) {
                 newErrors.password = 'Password is required';
-            } else if (password < 8) {
-                newErrors.password = 'password must be at least 8 characters';
-            } else if (!/[A-Z]/.test(password)) {
-                newErrors.password = 'password must contain at least one uppercase letter';
-            } else if (!/[0-9]/.test(password)) {
-                newErrors.password = 'password must contain at least one number';
-
-            } else if (password !== reEnterPassword) {
+            } else if (
+                password.length < 8 ||
+                !/[A-Z]/.test(password) ||
+                !/[0-9]/.test(password)
+            ) {
+                newErrors.password =
+                    'Password must contain at least 8 characters, one capital letter, and one number';
+            }
+            if (password && password !== reEnterPassword) {
                 newErrors.reEnterPassword = 'Passwords do not match';
             }
             setErrors(newErrors);
@@ -616,14 +617,19 @@ const StaffMember = () => {
                             <div className="flex flex-col md:flex-row gap-5">
                                 <div className="flex flex-col " style={{ width: "100%" }}>
                                     <span className="label primary">Password <span className="text-red-600">*</span></span>
-                                    <FormControl sx={{ width: '100%', height: '42px' }} variant="outlined">
+                                    <FormControl sx={{ width: '100%' }} variant="outlined">
                                         <OutlinedInput
                                             value={password}
                                             placeholder="Password"
                                             className="text-gray-700 border border-gray-300 rounded block w-full focus:outline-2 focus:outline-blue-700"
                                             id="outlined-basic"
                                             type={PasswordIcon ? 'text' : 'password'}
-                                            onChange={(e) => setPassword(e.target.value)}
+                                            onChange={(e) => {
+                                                setPassword(e.target.value);
+                                                if (errors.password) {
+                                                    setErrors((prev) => ({ ...prev, password: '' }));
+                                                }
+                                            }}
                                             endAdornment={
                                                 <InputAdornment position="end" sx={{ size: "small" }}>
                                                     <IconButton
@@ -637,19 +643,28 @@ const StaffMember = () => {
                                             }
                                             sx={{ height: '42px' }}
                                         />
-                                        {errors.password && <span style={{ color: 'red', fontSize: '12px' }}>{errors.password}</span>}
+                                        {errors.password && (
+                                            <span style={{ color: 'red', fontSize: '12px', marginTop: '4px', lineHeight: 1.35 }}>
+                                                {errors.password}
+                                            </span>
+                                        )}
                                     </FormControl>
                                 </div>
                                 <div className="flex flex-col " style={{ width: "100%" }}>
                                     <span className="label primary">Re-enter Password <span className="text-red-600">*</span></span>
-                                    <FormControl sx={{ width: '100%', height: '42px' }} variant="outlined">
+                                    <FormControl sx={{ width: '100%' }} variant="outlined">
                                         <OutlinedInput
                                             value={reEnterPassword}
                                             placeholder="Re-Enter Password"
                                             className="text-gray-700 border border-gray-300 rounded block w-full focus:outline-2 focus:outline-blue-700"
                                             id="outlined-basic"
                                             type={reEnterPasswordIcon ? 'text' : 'password'}
-                                            onChange={(e) => setReEnterPassword(e.target.value)}
+                                            onChange={(e) => {
+                                                setReEnterPassword(e.target.value);
+                                                if (errors.reEnterPassword) {
+                                                    setErrors((prev) => ({ ...prev, reEnterPassword: '' }));
+                                                }
+                                            }}
                                             endAdornment={
                                                 <InputAdornment position="end" sx={{ size: "small" }}>
                                                     <IconButton
@@ -663,7 +678,11 @@ const StaffMember = () => {
                                             }
                                             sx={{ height: '42px' }}
                                         />
-                                        {errors.reEnterPassword && <span style={{ color: 'red', fontSize: '12px' }}>{errors.reEnterPassword}</span>}
+                                        {errors.reEnterPassword && (
+                                            <span style={{ color: 'red', fontSize: '12px', marginTop: '4px', lineHeight: 1.35 }}>
+                                                {errors.reEnterPassword}
+                                            </span>
+                                        )}
                                     </FormControl>
                                 </div>
                             </div>

@@ -31,6 +31,11 @@ import { format, subDays } from "date-fns";
 import CloseIcon from "@mui/icons-material/Close";
 import DatePicker from "react-datepicker";
 import { WhatsApp } from "@mui/icons-material";
+import {
+  buildBillPdfTitle,
+  openLoadingPdfTab,
+  openPdfWithTitle,
+} from "../../../../utils/pdfHelper";
 
 const columns = [
   { id: "bill_no", label: "Bill No", minWidth: 150, height: 100 },
@@ -150,6 +155,13 @@ const Salelist = () => {
 
 
   const AllPDFGenerate = async () => {
+    const startLabel = PdfstartDate ? format(PdfstartDate, "dd/MM/yyyy") : "";
+    const endLabel = PdfendDate ? format(PdfendDate, "dd/MM/yyyy") : "";
+    const pdfTitle =
+      startLabel && endLabel
+        ? `Sale Bills PDF (${startLabel} - ${endLabel})`
+        : "Sale Bills PDF";
+    const newTab = openLoadingPdfTab(pdfTitle);
     setOpenAddPopUp(false);
 
     let data = new FormData();
@@ -161,23 +173,43 @@ const Salelist = () => {
 
     setIsDownloadLoading(true);
     try {
-      await axios
-        .post("multiple-sale-pdf-downloads", data, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
-        .then((response) => {
-          const PDFURL = response.data.data.pdf_url;
-          toast.dismiss();
-          toast.success(response.data.meassage);
+      const response = await axios.post("multiple-sale-pdf-downloads", data, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
-          setOpenAddPopUp(false);
-          setIsDownloadLoading(false);
-          handlePdf(PDFURL);
-        });
+      if (response?.data?.status === 401) {
+        if (newTab && !newTab.closed) newTab.close();
+        history.push("/");
+        localStorage.clear();
+        return;
+      }
+
+      const PDFURL =
+        response?.data?.data?.pdf_url ||
+        response?.data?.pdf_url ||
+        response?.data?.data?.url ||
+        response?.data?.url;
+
+      toast.dismiss();
+      toast.success(
+        response?.data?.message ||
+          response?.data?.meassage ||
+          "PDF Generated Successfully."
+      );
+
+      if (PDFURL) {
+        handlePdf(PDFURL, newTab, pdfTitle);
+      } else {
+        if (newTab && !newTab.closed) newTab.close();
+        toast.error("PDF URL not found in response");
+      }
     } catch (error) {
+      if (newTab && !newTab.closed) newTab.close();
       console.error("API error:", error);
+      toast.dismiss();
+      toast.error(error?.response?.data?.message || "Failed to generate PDF.");
       if (error?.response?.status === 401) {
         localStorage.removeItem("token");
         localStorage.removeItem("userId");
@@ -185,31 +217,61 @@ const Salelist = () => {
         localStorage.clear();
         history.push("/");
       }
+    } finally {
+      setIsDownloadLoading(false);
     }
   };
 
-  const pdfGenerator = async (id) => {
+  const pdfGenerator = async (id, rowData = null) => {
+    const billRow = rowData || tableData.find((item) => item.id === id);
+    const pdfTitle = buildBillPdfTitle("Sale Bill PDF", {
+      customerName: billRow?.name || billRow?.customer_name,
+      billNo: billRow?.bill_no,
+    });
+    const newTab = openLoadingPdfTab(pdfTitle);
     let data = new FormData();
     data.append("id", id);
     setLoadingRowId(id);
     try {
-      await axios
-        .post("sales-pdf-downloads", data, {
-          params: { id },
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
-        .then((response) => {
-          const PDFURL = response.data.data.pdf_url;
-          toast.dismiss();
-          toast.success(response.data.meassage);
-          setPDFURL(PDFURL);
-          setLoadingRowId(null);
-          handlePdf(PDFURL);
-        });
+      const response = await axios.post("sales-pdf-downloads", data, {
+        params: { id },
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (response?.data?.status === 401) {
+        if (newTab && !newTab.closed) newTab.close();
+        history.push("/");
+        localStorage.clear();
+        return;
+      }
+
+      const PDFURL =
+        response?.data?.data?.pdf_url ||
+        response?.data?.pdf_url ||
+        response?.data?.data?.url ||
+        response?.data?.url;
+
+      toast.dismiss();
+      toast.success(
+        response?.data?.message ||
+          response?.data?.meassage ||
+          "PDF Generated Successfully."
+      );
+
+      if (PDFURL) {
+        setPDFURL(PDFURL);
+        handlePdf(PDFURL, newTab, pdfTitle);
+      } else {
+        if (newTab && !newTab.closed) newTab.close();
+        toast.error("PDF URL not found in response");
+      }
     } catch (error) {
+      if (newTab && !newTab.closed) newTab.close();
       console.error("API error:", error);
+      toast.dismiss();
+      toast.error(error?.response?.data?.message || "Failed to generate PDF.");
       if (error?.response?.status === 401) {
         localStorage.removeItem("token");
         localStorage.removeItem("userId");
@@ -217,16 +279,13 @@ const Salelist = () => {
         localStorage.clear();
         history.push("/");
       }
+    } finally {
+      setLoadingRowId(null);
     }
   };
 
-  const handlePdf = (url) => {
-    if (typeof url === "string") {
-      // Open the PDF in a new tab
-      window.open(url, "_blank");
-    } else {
-      console.error("Invalid URL for the PDF");
-    }
+  const handlePdf = (url, targetWindow = null, title = "Sale Bill PDF") => {
+    openPdfWithTitle(url, title, targetWindow);
   };
 
   const handleWhatsAppmsg = async (bill) => {
@@ -575,7 +634,7 @@ const Salelist = () => {
                                 ) : (
                                   <FaFilePdf
                                     className=" primary hover:secondary"
-                                    onClick={() => pdfGenerator(row.id)}
+                                    onClick={() => pdfGenerator(row.id, row)}
                                   />
                                 )}
                                 {whatsappLoadingId === row.id ? (

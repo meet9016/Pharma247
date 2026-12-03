@@ -584,9 +584,9 @@ const Dashboard = () => {
                                     {customer.mobile}
                                   </p>
                                 </div>
-                                <div className="bg-green-100 text-green-800 font-medium px-3 py-1 rounded-full text-sm shadow-inner">
-                                  &#8377;{formatAmount(customer.balance)}
-                                </div>
+                                <p className="text-green-700 font-semibold text-base whitespace-nowrap">
+                                  &#8377; {formatAmount(customer.balance)}
+                                </p>
                               </div>
                             )) : (
                               // <div className="flex flex-col items-center justify-center py-10 opacity-70">
@@ -771,9 +771,9 @@ const Dashboard = () => {
                           <p className="font-semibold text-base text-gray-800">{item.name}</p>
                           <p className="text-sm text-gray-500">GST: {item.gst_number}</p>
                         </div>
-                        <div className="bg-green-100 text-green-800 font-medium px-3 py-1 rounded-full text-sm shadow-inner">
-                          &#8377;{formatAmount(item.due_amount)}
-                        </div>
+                        <p className="text-green-700 font-semibold text-base whitespace-nowrap">
+                          &#8377; {formatAmount(item.due_amount)}
+                        </p>
                       </div>
                     )) : (
                       // <div className="flex flex-col items-center justify-center py-16 opacity-70 h-full">

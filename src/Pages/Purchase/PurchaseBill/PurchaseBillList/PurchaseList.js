@@ -328,32 +328,49 @@ const Purchasebill = () => {
   };
 
   const pdfGenerator = async (id) => {
+    const newTab = window.open("", "_blank");
     let data = new FormData();
     data.append("id", id);
     setLoadingRowId(id);
     try {
-      await axios
-        .post("purches-pdf-downloads", data, {
-          params: { id },
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
-        .then((response) => {
-          const PDFURL = response.data.data.pdf_url;
-          toast.dismiss();
-          toast.success(response.data.meassage);
+      const response = await axios.post("purches-pdf-downloads", data, {
+        params: { id },
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
-          setLoadingRowId(null);
-          handlePdf(PDFURL);
-          if (response.data.status === 401) {
-            history.push("/");
-            localStorage.clear();
-          }
-        });
+      if (response?.data?.status === 401) {
+        if (newTab && !newTab.closed) newTab.close();
+        history.push("/");
+        localStorage.clear();
+        return;
+      }
+
+      const PDFURL =
+        response?.data?.data?.pdf_url ||
+        response?.data?.pdf_url ||
+        response?.data?.data?.url ||
+        response?.data?.url;
+
+      toast.dismiss();
+      toast.success(
+        response?.data?.message ||
+          response?.data?.meassage ||
+          "PDF Generated Successfully."
+      );
+
+      if (PDFURL) {
+        handlePdf(PDFURL, newTab);
+      } else {
+        if (newTab && !newTab.closed) newTab.close();
+        toast.error("PDF URL not found in response");
+      }
     } catch (error) {
+      if (newTab && !newTab.closed) newTab.close();
       console.error("API error:", error);
-      setIsPdfLoading(false);
+      toast.dismiss();
+      toast.error(error?.response?.data?.message || "Failed to generate PDF.");
       if (error?.response?.status === 401) {
         localStorage.removeItem("token");
         localStorage.removeItem("userId");
@@ -361,20 +378,38 @@ const Purchasebill = () => {
         localStorage.clear();
         history.push("/");
       }
+    } finally {
+      setLoadingRowId(null);
     }
   };
 
-  const handlePdf = (url) => {
-    if (typeof url === "string") {
-      // Open the PDF in a new tab
-      window.open(url, "_blank");
-    } else {
+  const handlePdf = (url, targetWindow = null) => {
+    if (!url || typeof url !== "string") {
       console.error("Invalid URL for the PDF");
+      if (targetWindow && !targetWindow.closed) {
+        targetWindow.close();
+      }
+      return;
+    }
+
+    if (targetWindow && !targetWindow.closed) {
+      targetWindow.location.href = url;
+    } else {
+      const win = window.open(url, "_blank", "noopener,noreferrer");
+      if (!win) {
+        const link = document.createElement("a");
+        link.href = url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
     }
   };
 
   const AllPDFGenerate = async () => {
-
+    const newTab = window.open("", "_blank");
     setOpenAddPopUp(false);
 
     let data = new FormData();
@@ -386,26 +421,43 @@ const Purchasebill = () => {
 
     setIsPdfLoading(true);
     try {
-      await axios
-        .post("multiple-purches-pdf-downloads", data, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
-        .then((response) => {
-          const PDFURL = response.data.data.pdf_url;
-          toast.dismiss();
-          toast.success(response.data.meassage);
-          setIsPdfLoading(false);
-          handlePdf(PDFURL);
-          if (response.data.status === 401) {
-            history.push("/");
-            localStorage.clear();
-          }
-        });
+      const response = await axios.post("multiple-purches-pdf-downloads", data, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (response?.data?.status === 401) {
+        if (newTab && !newTab.closed) newTab.close();
+        history.push("/");
+        localStorage.clear();
+        return;
+      }
+
+      const PDFURL =
+        response?.data?.data?.pdf_url ||
+        response?.data?.pdf_url ||
+        response?.data?.data?.url ||
+        response?.data?.url;
+
+      toast.dismiss();
+      toast.success(
+        response?.data?.message ||
+          response?.data?.meassage ||
+          "PDF Generated Successfully."
+      );
+
+      if (PDFURL) {
+        handlePdf(PDFURL, newTab);
+      } else {
+        if (newTab && !newTab.closed) newTab.close();
+        toast.error("PDF URL not found in response");
+      }
     } catch (error) {
+      if (newTab && !newTab.closed) newTab.close();
       console.error("API error:", error);
-      setIsPdfLoading(false);
+      toast.dismiss();
+      toast.error(error?.response?.data?.message || "Failed to generate PDF.");
       if (error?.response?.status === 401) {
         localStorage.removeItem("token");
         localStorage.removeItem("userId");
@@ -413,6 +465,8 @@ const Purchasebill = () => {
         localStorage.clear();
         history.push("/");
       }
+    } finally {
+      setIsPdfLoading(false);
     }
   };
 

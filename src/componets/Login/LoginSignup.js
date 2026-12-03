@@ -61,13 +61,23 @@ const LoginSignup = () => {
   {/*<======================================================================= navigate based on user role   ==============================================================> */ }
 
   useEffect(() => {
+    const storedToken = localStorage.getItem("token");
     const role = localStorage.getItem("role");
-    if (role == "Owner") {
+    const hasValidToken =
+      Boolean(storedToken) && storedToken !== "undefined" && storedToken !== "null";
+
+    if (!hasValidToken) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("role");
+      return;
+    }
+
+    if (role === "Owner") {
       history.push("/adminDashboard");
-    } else if (role == "Staff") {
+    } else if (role === "Staff") {
       history.push("/reconciliation");
     }
-  }, []);
+  }, [history]);
   {/*<========================================================================== get referral code  =================================================================> */ }
   useEffect(() => {
     const previousId = document.body.id;

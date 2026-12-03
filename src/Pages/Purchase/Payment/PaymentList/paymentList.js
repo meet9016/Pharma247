@@ -47,14 +47,14 @@ const PaymentList = () => {
   const permissions = usePermissions();
 
   const columns = [
-    { id: "bill_no", label: "Bill No", minWidth: 150, height: 100 },
-    { id: "distributor_name", label: "Distributor Name", minWidth: 150 },
-    { id: "payment_date", label: "Payment Date", minWidth: 150 },
-    { id: "payment_mode", label: "Payment Mode", minWidth: 150 },
-    { id: "status", label: "Status", minWidth: 150 },
-    { id: "bill_amount", label: "Bill Amount", minWidth: 150 },
-    { id: "paid_amount", label: "Paid Amount", minWidth: 150 },
-    { id: "due_amount", label: "Due Amount", minWidth: 150 },
+    { id: "bill_no", label: "Bill No", minWidth: 95, width: "8%", height: 100 },
+    { id: "distributor_name", label: "Distributor Name", minWidth: 280, width: "26%" },
+    { id: "payment_date", label: "Payment Date", minWidth: 110, width: "10%" },
+    { id: "payment_mode", label: "Payment Mode", minWidth: 120, width: "11%" },
+    { id: "status", label: "Status", minWidth: 125, width: "11%" },
+    { id: "bill_amount", label: "Bill Amount", minWidth: 95, width: "8%" },
+    { id: "paid_amount", label: "Paid Amount", minWidth: 95, width: "8%" },
+    { id: "due_amount", label: "Due Amount", minWidth: 95, width: "8%" },
   ];
   const searchKeys = [
     "bill_no",
@@ -709,7 +709,10 @@ const PaymentList = () => {
                     </Button>
                   </div>
                 )}
-                <div className="detail drug_fltr_fld headerList">
+                <div
+                  className="detail drug_fltr_fld headerList"
+                  style={{ minWidth: "300px", maxWidth: "450px", flex: "1 1 320px" }}
+                >
                   <Autocomplete
                     value={distributorValue}
                     sx={{
@@ -758,11 +761,11 @@ const PaymentList = () => {
                   >
                     <thead className="">
                       <tr>
-                        <th style={{ minWidth: 150, padding: '8px' }}>SR. No</th>
+                        <th style={{ minWidth: 55, width: "4%", padding: '8px 4px' }}>SR. No</th>
                         {columns.map((column, index) => (
-                          <th key={column.id} style={{ minWidth: column.minWidth, padding: '8px' }}>
-                            <div className="headerStyle" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <th key={column.id} style={{ minWidth: column.minWidth, width: column.width, padding: '8px 4px' }}>
+                            <div className="headerStyle" style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', width: '100%', gap: 2 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
                                 <span>{column.label}</span>
                                 <SwapVertIcon
                                   style={{ cursor: 'pointer' }}
@@ -777,7 +780,12 @@ const PaymentList = () => {
                                       (dist) => dist.name?.toString().toLowerCase() === searchTerms[index]?.toString().toLowerCase()
                                     ) || null
                                   }
-                                  sx={{ width: 150 }}
+                                  sx={{ width: "100%" }}
+                                  componentsProps={{
+                                    popper: {
+                                      style: { width: "fit-content", minWidth: 280 },
+                                    },
+                                  }}
                                   size="small"
                                   autoFocus
                                   onChange={(_, val) => handleSearchChange(index, val ? val.id : "")}
@@ -817,7 +825,7 @@ const PaymentList = () => {
                                       }
                                       onChange={(_, val) => handleSearchChange(index, val ? val.id : "")}
                                       size="small"
-                                      sx={{ width: 150 }}
+                                      sx={{ width: "100%" }}
                                       renderInput={(params) => (
                                         <TextField {...params} placeholder="Payment Mode" variant="outlined" />
                                       )}
@@ -841,7 +849,7 @@ const PaymentList = () => {
                                   }
                                   onChange={(_, val) => handleSearchChange(index, val ? val.value : "")}
                                   size="small"
-                                  sx={{ width: 150 }}
+                                  sx={{ width: "100%" }}
                                   renderInput={(params) => (
                                     <TextField {...params} placeholder="Status" variant="outlined" />
                                   )}
@@ -852,7 +860,7 @@ const PaymentList = () => {
                                   label="Type Here"
                                   id="filled-basic"
                                   size="small"
-                                  sx={{ flex: 1, marginLeft: '4px', minWidth: '100px', maxWidth: '250px' }}
+                                  sx={{ width: "100%" }}
                                   value={searchTerms[index]}
                                   onChange={(e) => handleSearchChange(index, e.target.value)}
                                   onKeyDown={handleKeyDown}
@@ -873,7 +881,7 @@ const PaymentList = () => {
                           </th>
                         ))}
                         {hasPermission(permissions, "purchase payment edit") && (
-                          <th style={{ minWidth: 120, padding: '8px' }}>Action</th>
+                          <th style={{ minWidth: 65, width: "5%", padding: '8px 4px' }}>Action</th>
                         )}
                       </tr>
                     </thead>

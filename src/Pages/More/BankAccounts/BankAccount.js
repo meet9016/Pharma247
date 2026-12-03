@@ -297,14 +297,27 @@ const BankAccount = () => {
 
   const validateForm = () => {
     const newErrors = {};
+    const trimmedBankName = String(bankName || "").trim();
+    const trimmedIfsc = String(ifscCode || "").trim();
+    const trimmedHolderName = String(accountHolderName || "").trim();
+    const trimmedBranchName = String(branchName || "").trim();
+    const trimmedOpeningBalance =
+      openingBalance === null || openingBalance === undefined
+        ? ""
+        : String(openingBalance).trim();
+    const trimmedUpi = String(upiId || "").trim();
 
-    if (!bankName) {
+    if (!trimmedBankName) {
       newErrors.bankName = "Bank Name is required";
-    } else if (!/^[a-zA-Z\s\-\.]+$/.test(bankName)) {
+    } else if (!/^[A-Z\s\-\.]+$/i.test(trimmedBankName)) {
       newErrors.bankName = "Bank Name should only contain letters, spaces, hyphens, and dots";
     }
 
     if (!accountType) newErrors.accountType = "Account Type is required";
+
+    if (trimmedOpeningBalance !== "" && !/^\d+(\.\d{1,2})?$/.test(trimmedOpeningBalance)) {
+      newErrors.openingBalance = "Opening Balance must be a valid numeric amount";
+    }
 
     // if (switchCheck) {
     if (!accountNumber) {
@@ -328,22 +341,26 @@ const BankAccount = () => {
       newErrors.reEnterAccountNumber = "Account Numbers do not match";
     }
 
-    if (!ifscCode) {
+    if (!trimmedIfsc) {
       newErrors.ifscCode = "IFSC Code is required";
-    } else if (!/^[A-Z]{4}0[A-Z0-9]{6}$/i.test(ifscCode)) {
+    } else if (!/^[A-Z]{4}0[A-Z0-9]{6}$/i.test(trimmedIfsc)) {
       newErrors.ifscCode = "Invalid IFSC Code format";
     }
 
-    if (!accountHolderName) {
+    if (!trimmedHolderName) {
       newErrors.accountHolderName = "Account Holder Name is required";
-    } else if (!/^[a-zA-Z\s\-\.]+$/.test(accountHolderName)) {
+    } else if (!/^[A-Z\s\-\.]+$/i.test(trimmedHolderName)) {
       newErrors.accountHolderName = "Account Holder Name should only contain letters, spaces, hyphens, and dots";
     }
 
-    if (!branchName) {
+    if (!trimmedBranchName) {
       newErrors.branchName = "Branch Name is required";
-    } else if (!/^[a-zA-Z0-9\s\-\.,]+$/.test(branchName)) {
+    } else if (!/^[A-Z0-9\s\-\.,]+$/i.test(trimmedBranchName)) {
       newErrors.branchName = "Branch Name should only contain letters, numbers, spaces, hyphens, dots, and commas";
+    }
+
+    if (trimmedUpi !== "" && !/^[A-Z0-9.\-_]{2,256}@[A-Z0-9]{2,64}$/i.test(trimmedUpi)) {
+      newErrors.upiId = "Invalid UPI ID format";
     }
     // }
     setErrors(newErrors);
@@ -1337,8 +1354,10 @@ const BankAccount = () => {
                       error={!!errors.bankName}
                       placeholder="Bank Name"
                       onChange={(e) => {
-                        // Transform to uppercase
-                        const uppercasedValue = e.target.value.toUpperCase();
+                        // Transform to uppercase and disallow numeric digits / invalid symbols
+                        const uppercasedValue = e.target.value
+                          .toUpperCase()
+                          .replace(/[^A-Z\s\-\.]/g, "");
                         setBankName(uppercasedValue);
 
                         setErrors((prev) => ({
@@ -1465,6 +1484,7 @@ const BankAccount = () => {
                       }}
                       sx={{
                         width: "100%",
+                        textTransform: "uppercase",
                         "& .MuiOutlinedInput-notchedOutline": {
                           borderColor: errors.accountType ? "red" : "",
                         },
@@ -1474,8 +1494,8 @@ const BankAccount = () => {
                         Select Account Type
                       </MenuItem>
 
-                      <MenuItem value="Saving">Saving</MenuItem>
-                      <MenuItem value="Current">Current</MenuItem>
+                      <MenuItem value="Saving" style={{ textTransform: "uppercase" }}>SAVING</MenuItem>
+                      <MenuItem value="Current" style={{ textTransform: "uppercase" }}>CURRENT</MenuItem>
                     </Select>
 
 
@@ -1495,10 +1515,12 @@ const BankAccount = () => {
                       id="outlined-multiline-static"
                       size="small"
                       value={openingBalance}
+                      error={!!errors.openingBalance}
                       placeholder="Opening Balance"
+                      inputProps={{ inputMode: "decimal" }}
                       inputRef={(el) => (inputRefs.current[2] = el)}
                       onKeyDown={(e) => {
-                        if (openingBalance) {
+                        if (openingBalance !== "" && openingBalance !== null && openingBalance !== undefined) {
                           handleKeyDown(e, 2);
                         } else {
                           const isEnter = e.key === "Enter";
@@ -1511,12 +1533,24 @@ const BankAccount = () => {
                         }
                       }}
                       onChange={(e) => {
-                        setOpeningBalance(e.target.value);
+                        const numericValue = e.target.value
+                          .replace(/[^0-9.]/g, "")
+                          .replace(/(\..*)\./g, "$1");
+                        setOpeningBalance(numericValue);
+                        if (errors.openingBalance) {
+                          setErrors((prev) => ({
+                            ...prev,
+                            openingBalance: "",
+                          }));
+                        }
                       }}
                       style={{ width: "100%" }}
                       variant="outlined"
                       fullWidth={fullScreen}
                     />
+                    {errors.openingBalance && (
+                      <span className="error">{errors.openingBalance}</span>
+                    )}
                   </div>
                 </div>
                 <div className="flex flex-col md:flex-row gap-5">
@@ -1662,8 +1696,12 @@ const BankAccount = () => {
                       size="small"
                       value={ifscCode}
                       placeholder="IFSC Code"
+                      inputProps={{ maxLength: 11, style: { textTransform: "uppercase" } }}
                       onChange={(e) => {
-                        const uppercasedValue = e.target.value.toUpperCase();
+                        const uppercasedValue = e.target.value
+                          .toUpperCase()
+                          .replace(/[^A-Z0-9]/g, "")
+                          .slice(0, 11);
                         setIfscCode(uppercasedValue);
                         // Remove error while typing
                         setErrors((prev) => ({
@@ -1723,7 +1761,10 @@ const BankAccount = () => {
                         value={branchName}
                         placeholder="Branch Name"
                         onChange={(e) => {
-                          setBranchName(e.target.value);
+                          const uppercasedValue = e.target.value
+                            .toUpperCase()
+                            .replace(/[^A-Z0-9\s\-\.,]/g, "");
+                          setBranchName(uppercasedValue);
 
                           setErrors((prev) => ({
                             ...prev,
@@ -1781,10 +1822,10 @@ const BankAccount = () => {
                       value={accountHolderName}
                       placeholder="Account Holder Name"
                       onChange={(e) => {
-                        const capitalizedValue = e.target.value
-                          .toLowerCase()
-                          .replace(/\b\w/g, (char) => char.toUpperCase());
-                        setAccountHolderName(capitalizedValue);
+                        const uppercasedValue = e.target.value
+                          .toUpperCase()
+                          .replace(/[^A-Z\s\-\.]/g, "");
+                        setAccountHolderName(uppercasedValue);
                         // Remove error while typing
                         setErrors((prev) => ({
                           ...prev,
@@ -1839,9 +1880,19 @@ const BankAccount = () => {
                         id="outlined-multiline-static"
                         size="small"
                         value={upiId}
+                        error={!!errors.upiId}
                         placeholder="UPI ID"
                         onChange={(e) => {
-                          setUpiId(e.target.value);
+                          const uppercasedValue = e.target.value
+                            .toUpperCase()
+                            .replace(/\s/g, "");
+                          setUpiId(uppercasedValue);
+                          if (errors.upiId) {
+                            setErrors((prev) => ({
+                              ...prev,
+                              upiId: "",
+                            }));
+                          }
                         }}
                         inputRef={(el) => (inputRefs.current[8] = el)}
                         onKeyDown={(e) => {
@@ -1851,6 +1902,9 @@ const BankAccount = () => {
                         variant="outlined"
                         fullWidth={fullScreen}
                       />
+                      {errors.upiId && (
+                        <span className="error">{errors.upiId}</span>
+                      )}
 
                     </div>
                   </div>
