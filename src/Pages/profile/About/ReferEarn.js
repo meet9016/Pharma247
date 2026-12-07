@@ -101,7 +101,7 @@ const ReferEarn = () => {
 
   return (
     <>
-      
+
       <ToastContainer
 
         position="top-right"
@@ -128,7 +128,7 @@ const ReferEarn = () => {
             >
               <div className="flex justify-between items-center">
                 <h1 className="text-2xl flex items-center primary font-semibold  ">
-                  Refer 
+                  Refer
                   <BsLightbulbFill className="ml-4 secondary  hover-yellow" />
                 </h1>
               </div>
@@ -232,8 +232,8 @@ const ReferEarn = () => {
                               ? window.location.origin
                               : "https://medical.pharma247.in";
                             const textToCopy = referralCode
-                              ? `${baseUrl}/Register/${referralCode}`
-                              : `${baseUrl}/Register`;
+                              ? `${baseUrl}/Register/${referralCode}?v=2`
+                              : `${baseUrl}/Register?v=2`;
 
                             navigator.clipboard.writeText(textToCopy);
                             setButtonName("copied !");
