@@ -2435,11 +2435,9 @@ const Itemmaster = () => {
               size="small"
               style={{ width: "100%" }}
               value={drugGroupName}
+              inputProps={{ style: { textTransform: "uppercase" } }}
               onChange={(e) => {
-                const value = e.target.value;
-                const capitalized = value.charAt(0).toUpperCase() + value.slice(1);
-
-                setDrugGroupName(capitalized);
+                setDrugGroupName(e.target.value.toUpperCase());
                 setDrugGroupError("");
               }}
 
@@ -2537,6 +2535,7 @@ const Itemmaster = () => {
               size="small"
               style={{ width: "100%" }}
               value={companyName}
+              inputProps={{ style: { textTransform: "uppercase" } }}
               // onChange={(e) => {
               //   const value = e.target.value;
               //   const capitalized =
@@ -2544,11 +2543,7 @@ const Itemmaster = () => {
               //   setCompanyName(capitalized);
               // }}
               onChange={(e) => {
-                const value = e.target.value;
-                const capitalized =
-                  value.charAt(0).toUpperCase() + value.slice(1);
-
-                setCompanyName(capitalized);
+                setCompanyName(e.target.value.toUpperCase());
                 setCompanyError("");
               }}
 
