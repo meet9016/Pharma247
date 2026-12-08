@@ -24,6 +24,9 @@ import IconButton from "@mui/material/IconButton";
 import { MenuItem } from "@material-tailwind/react";
 import { FaArrowDown, FaArrowUp } from "react-icons/fa";
 import axios from "axios";
+import * as XLSX from "xlsx";
+import { saveAs } from "file-saver";
+import { toast, ToastContainer } from "react-toastify";
 import Loader from "../../../componets/loader/Loader";
 import NoData from "../../../componets/NoData/NoData";
 import DatePicker from "react-datepicker";
@@ -50,7 +53,6 @@ const CashManage = () => {
   const initialSearchTerms = cashManageDetailscolumns.map(() => "");
   const [searchTerms, setSearchTerms] = useState(initialSearchTerms);
   const [isDownloadLoading, setIsDownloadLoading] = useState(false);
-  const [openAddPopUpDownload, setOpenAddPopUpDownload] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const pdfIcon = process.env.PUBLIC_URL + "/pdf.png";
@@ -160,29 +162,129 @@ const CashManage = () => {
   // });
   const handlePdf = async () => {
     setIsDownloadLoading(true);
-    setOpenAddPopUpDownload(true);
-    await pdfGenerator();
-    setIsDownloadLoading(false);
-  };
-
-  const pdfGenerator = async () => {
-    let data = new FormData();
-    const params = {
-      start_date: startdate ? format(startdate, "yyyy-MM-dd") : "",
-      end_date: enddate ? format(enddate, "yyyy-MM-dd") : "",
-    };
     try {
-      const response = await axios.post("cash-managment-pdf", data, {
-        params: params,
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        // responseType: 'blob', // Ensure the response is in blob format
-      });
-      if (response.data.status === 401) {
-        history.push("/");
-        localStorage.clear();
+      const startStr = startdate ? format(startdate, "yyyy-MM-dd") : "";
+      const endStr = enddate ? format(enddate, "yyyy-MM-dd") : "";
+
+      let allRows = [];
+      let currentPageNum = 1;
+      const pageLimit = 500;
+      let totalCount = 0;
+      let summaryCredit = cashManageDetails?.credit ?? 0;
+      let summaryDebit = cashManageDetails?.debit ?? 0;
+      let summaryTotal = cashManageDetails?.total ?? 0;
+
+      while (currentPageNum <= 100) {
+        const formData = new FormData();
+        const response = await axios.post("cash-managment-list", formData, {
+          params: {
+            start_date: startStr,
+            end_date: endStr,
+            page: currentPageNum,
+            limit: pageLimit,
+          },
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (response?.data?.status === 401) {
+          history.push("/");
+          localStorage.clear();
+          return;
+        }
+
+        const resData = response?.data?.data || {};
+        const batch = Array.isArray(resData?.cash_list) ? resData.cash_list : [];
+
+        if (currentPageNum === 1) {
+          totalCount = Number(resData?.count) || batch.length;
+          if (resData?.credit !== undefined) summaryCredit = resData.credit;
+          if (resData?.debit !== undefined) summaryDebit = resData.debit;
+          if (resData?.total !== undefined) summaryTotal = resData.total;
+        }
+
+        if (batch.length === 0) {
+          break;
+        }
+
+        allRows = allRows.concat(batch);
+
+        if (allRows.length >= totalCount || batch.length < pageLimit) {
+          break;
+        }
+
+        currentPageNum += 1;
       }
+
+      if (allRows.length === 0) {
+        toast.dismiss();
+        toast.error("No data found to download.");
+        return;
+      }
+
+      const headers = [
+        "Date",
+        "Voucher",
+        "Ref. No",
+        "Credit",
+        "Debit",
+        "Total Balance",
+      ];
+
+      const dateRangeLabel = `${startdate ? format(startdate, "dd/MM/yyyy") : ""} to ${
+        enddate ? format(enddate, "dd/MM/yyyy") : ""
+      }`;
+
+      const sheetRows = [
+        ["Cash Management Report", dateRangeLabel],
+        [],
+        headers,
+        ...allRows.map((row) => [
+          row?.date || "-",
+          row?.voucher || "-",
+          row?.reference_no || "-",
+          Number(row?.credit || 0),
+          Number(row?.debit || 0),
+          Number(row?.amount || 0),
+        ]),
+        [],
+        [
+          "Summary",
+          "",
+          "Total",
+          Number(summaryCredit || 0),
+          Number(summaryDebit || 0),
+          Number(summaryTotal || 0),
+        ],
+      ];
+
+      const worksheet = XLSX.utils.aoa_to_sheet(sheetRows);
+      worksheet["!cols"] = headers.map((h, colIdx) => {
+        let maxLen = h.length;
+        for (let r = 2; r < sheetRows.length; r++) {
+          const val = sheetRows[r]?.[colIdx];
+          if (val !== undefined && val !== null) {
+            maxLen = Math.max(maxLen, String(val).length);
+          }
+        }
+        return { wch: Math.max(maxLen + 3, 12) };
+      });
+
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Cash Management");
+
+      const excelBuffer = XLSX.write(workbook, {
+        bookType: "xlsx",
+        type: "array",
+      });
+      const blob = new Blob([excelBuffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+
+      const fileStart = startdate ? format(startdate, "dd-MM-yyyy") : "all";
+      const fileEnd = enddate ? format(enddate, "dd-MM-yyyy") : "all";
+      saveAs(blob, `Cash_Management_${fileStart}_to_${fileEnd}.xlsx`);
     } catch (error) {
       console.error("API error:", error);
       if (error?.response?.status === 401) {
@@ -191,7 +293,12 @@ const CashManage = () => {
         localStorage.removeItem("role");
         localStorage.clear();
         history.push("/");
+      } else {
+        toast.dismiss();
+        toast.error("Failed to download Cash Management report.");
       }
+    } finally {
+      setIsDownloadLoading(false);
     }
   };
   // const capitalizeFirstLetter = (string) => {
@@ -207,6 +314,17 @@ const CashManage = () => {
   };
   return (
     <>
+      <ToastContainer
+        position="top-right"
+        autoClose={5000}
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+      />
       <div>
         
 
@@ -615,45 +733,6 @@ const CashManage = () => {
               Next
             </button>
           </div>
-
-          <Dialog
-            open={openAddPopUpDownload}
-            sx={{
-              "& .MuiDialog-container": {
-                "& .MuiPaper-root": {
-                  width: "600px",
-                  maxWidth: "1500px",
-                  backgroundColor: "none",
-                  boxShadow: "none",
-                  marginBottom: "0",
-                },
-              },
-            }}
-          >
-            <Alert
-              action={
-                <IconButton
-                  aria-label="close"
-                  color="inherit"
-                  size="small"
-                  onClick={() => {
-                    setOpenAddPopUpDownload(false);
-                  }}
-                >
-                  <CloseIcon fontSize="inherit" />
-                </IconButton>
-              }
-              sx={{ mb: 2 }}
-            >
-              <h4 className="font-bold text-lg">
-                {" "}
-                Please check your email.{" "}
-              </h4>
-              <span className="text-base">
-                You will receive a maill from us within the next few minutes.
-              </span>
-            </Alert>
-          </Dialog>
         </div>
       </div>
     </>

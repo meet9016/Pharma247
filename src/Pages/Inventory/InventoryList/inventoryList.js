@@ -1,6 +1,7 @@
 import CircularProgress from "@mui/material/CircularProgress";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Header from "../../Header";
+import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
@@ -116,6 +117,7 @@ const InventoryList = () => {
   const [selectedItem, setSelectedItem] = useState();
   const [batch, setBatch] = useState();
   const [stockAdjust, setStockAdjust] = useState("");
+  const [adjustType, setAdjustType] = useState(true);
   const [adjustmentDate, setAdjustDate] = useState(new Date());
   const [purchaseItemData, setpurchaseItemData] = useState([]);
   const [itemId, setItemId] = useState(null);
@@ -208,9 +210,26 @@ const InventoryList = () => {
 
 
   useEffect(() => {
-    const x = parseFloat(stock) + parseFloat(stockAdjust);
-    setRemainingStock(x);
-  }, [stockAdjust]);
+    if (
+      stock === "" ||
+      stock === null ||
+      stock === undefined ||
+      stockAdjust === "" ||
+      stockAdjust === null ||
+      stockAdjust === undefined
+    ) {
+      setRemainingStock("");
+      return;
+    }
+    const baseStock = parseFloat(stock);
+    const adjustVal = parseFloat(stockAdjust);
+    if (Number.isNaN(baseStock) || Number.isNaN(adjustVal)) {
+      setRemainingStock("");
+      return;
+    }
+    const y = adjustType ? baseStock - adjustVal : baseStock + adjustVal;
+    setRemainingStock(y);
+  }, [stock, stockAdjust, adjustType]);
 
   useEffect(() => {
     handleSearch();
@@ -562,13 +581,14 @@ const InventoryList = () => {
   /*<==================================================================================== batch list  ===========================================================================> */
 
   const ItemvisebatchList = async (itemId) => {
+    setBatchListData([]);
     let data = new FormData();
     data.append("iteam_id", itemId);
     const params = {
       iteam_id: itemId,
     };
     try {
-      const res = await axios
+      await axios
         .post("batch-list?", data, {
           params: params,
           headers: {
@@ -577,7 +597,13 @@ const InventoryList = () => {
           },
         })
         .then((response) => {
-          setBatchListData(response.data.data);
+          const batches = Array.isArray(response?.data?.data)
+            ? response.data.data
+            : [];
+          setBatchListData(batches);
+          if (batches.length === 1) {
+            handleBatchData(null, batches[0]);
+          }
         });
     } catch (error) {
       console.error("API error:", error);
@@ -858,6 +884,7 @@ const InventoryList = () => {
 
   const resetAddDialog = () => {
     setOpenAddPopUp(false);
+    setBatchListData([]);
     setBatch();
     setSelectedCompany();
     setSelectedItem();
@@ -866,8 +893,10 @@ const InventoryList = () => {
     setMrp("");
     setStock("");
     setStockAdjust("");
+    setAdjustType(true);
     setRemainingStock("");
     setAdjustDate(new Date());
+    setErrors({});
   };
   /*<====================================================================================== bulk order  =============================================================================> */
 
@@ -1015,20 +1044,22 @@ const InventoryList = () => {
   };
   /*<===========================================================================  stock adjustment  ==================================================================> */
   const handleBatchData = (event, newValue) => {
-    const batch = newValue ? newValue.batch_name : "";
-    setBatch(batch);
+    const batchVal = newValue ? (newValue.batch_name || newValue.batch_number || "") : "";
+    setBatch(batchVal);
     setUnit(newValue?.unit);
     setExpiry(newValue?.expiry_date);
     setMrp(newValue?.mrp);
     setStock(newValue?.qty);
     if (newValue) {
-      const company = companyList.find(
-        (x) => x.id == newValue.company_id || x.company_name === newValue.company_name
-      ) || {
-        id: newValue.company_id,
-        company_name: newValue.company_name,
-      };
-      setSelectedCompany(company);
+      if (newValue.company_id || newValue.company_name) {
+        const company = companyList.find(
+          (x) => x.id == newValue.company_id || x.company_name === newValue.company_name
+        ) || {
+          id: newValue.company_id,
+          company_name: newValue.company_name,
+        };
+        setSelectedCompany(company);
+      }
     } else {
       setSelectedCompany(null);
     }
@@ -1076,7 +1107,12 @@ const InventoryList = () => {
     data.append("mrp", mrp);
     data.append("stock", stock);
     data.append("stock_adjust", stockAdjust);
-    data.append("remaining_stock", remainingStock);
+    data.append(
+      "remaining_stock",
+      remainingStock !== "" && remainingStock !== null && remainingStock !== undefined
+        ? remainingStock
+        : ""
+    );
 
     try {
       await axios
@@ -1090,19 +1126,23 @@ const InventoryList = () => {
           toast.dismiss();
           toast.success(response.data.message);
           setOpenAddPopUp(false);
+          setBatchListData([]);
           setBatch();
           setSelectedCompany();
-          // adjustStockList();
           setSelectedItem();
           setUnit("");
           setExpiry("");
           setMrp("");
           setStock("");
           setStockAdjust("");
+          setAdjustType(true);
           setRemainingStock("");
           setAdjustDate(new Date());
+          setErrors({});
+          handleSearch();
         });
     } catch (error) {
+      setIsLoading(false);
       console.error("API error:", error);
       if (error?.response?.status === 401) {
         localStorage.removeItem("token");
@@ -1115,7 +1155,17 @@ const InventoryList = () => {
   };
   /*<=============================================================================== handle popup open ======================================================================> */
 
+  const isZeroStockItem = (item) =>
+    item?.stock !== "" &&
+    item?.stock !== null &&
+    item?.stock !== undefined &&
+    item?.stock !== "null" &&
+    Number(item?.stock) === 0;
+
   const handelAddOpen = (item) => {
+    if (isZeroStockItem(item)) {
+      return;
+    }
     setOpenAddPopUp(true);
     setSelectedItem(item);
     const company = companyList.find((x) => x.id == item?.company_id);
@@ -1244,10 +1294,141 @@ const InventoryList = () => {
     return allRows;
   };
 
+  const pharmacyProfileRef = useRef(null);
+
+  const fetchPharmacyProfile = async () => {
+    if (pharmacyProfileRef.current) {
+      return pharmacyProfileRef.current;
+    }
+    try {
+      const response = await axios.post(
+        "about-get",
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+      if (response?.data?.status == 200 && response?.data?.data) {
+        pharmacyProfileRef.current = response.data.data;
+        return response.data.data;
+      }
+    } catch (error) {
+      if (error?.response?.status === 401) {
+        throw error;
+      }
+      console.error("Failed to fetch pharmacy details:", error);
+    }
+    return {};
+  };
+
+  const fetchBatchRowsForExport = async (items) => {
+    const batchesByItemId = {};
+    const itemIds = items
+      .map((item) => item?.id)
+      .filter((id) => id !== undefined && id !== null);
+
+    if (itemIds.length === 0) {
+      return batchesByItemId;
+    }
+
+    const CHUNK_SIZE = 200;
+    for (let i = 0; i < itemIds.length; i += CHUNK_SIZE) {
+      const chunk = itemIds.slice(i, i + CHUNK_SIZE);
+      try {
+        const formData = new FormData();
+        formData.append("item_bulk_id", chunk);
+        const res = await axios.post("item-bulk-batch-list?", formData, {
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        const list = Array.isArray(res?.data?.data) ? res.data.data : [];
+        list.forEach((b) => {
+          const key = String(b?.item_id ?? b?.iteam_id ?? "");
+          if (!key) return;
+          if (!batchesByItemId[key]) {
+            batchesByItemId[key] = [];
+          }
+          batchesByItemId[key].push(b);
+        });
+      } catch (error) {
+        if (error?.response?.status === 401) {
+          throw error;
+        }
+        console.error("Bulk batch fetch error:", error);
+      }
+    }
+
+    const itemsNeedingEnrichment = items.filter((item) => {
+      const existing = batchesByItemId[String(item?.id)];
+      if (!existing || existing.length === 0) {
+        return Number(item?.stock || 0) !== 0;
+      }
+      return existing.some(
+        (b) => b?.ptr === undefined && b?.p_rate === undefined && b?.purchase_rate === undefined
+      );
+    });
+
+    if (itemsNeedingEnrichment.length > 0) {
+      const CONCURRENCY = 10;
+      let cursor = 0;
+      const worker = async () => {
+        while (cursor < itemsNeedingEnrichment.length) {
+          const current = itemsNeedingEnrichment[cursor++];
+          const itemId = current?.id;
+          if (itemId === undefined || itemId === null) continue;
+          try {
+            const formData = new FormData();
+            formData.append("iteam_id", itemId);
+            const res = await axios.post("batch-list?", formData, {
+              params: { iteam_id: itemId },
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+            });
+            let list = Array.isArray(res?.data?.data) ? res.data.data : [];
+            if (list.length === 0) {
+              const fallbackData = new FormData();
+              fallbackData.append("id", itemId);
+              const fallbackRes = await axios.post("item-batch-list?", fallbackData, {
+                params: { id: itemId },
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                },
+              });
+              list = Array.isArray(fallbackRes?.data?.data) ? fallbackRes.data.data : [];
+            }
+            if (list.length > 0) {
+              batchesByItemId[String(itemId)] = list;
+            }
+          } catch (error) {
+            if (error?.response?.status === 401) {
+              throw error;
+            }
+            console.error(`Batch fetch error for item ${itemId}:`, error);
+          }
+        }
+      };
+
+      await Promise.all(
+        Array.from({ length: Math.min(CONCURRENCY, itemsNeedingEnrichment.length) }, () => worker())
+      );
+    }
+
+    return batchesByItemId;
+  };
+
   const handleFilterData = async () => {
     setIsDownloadLoading(true);
     try {
-      const fetchedRows = await fetchFilteredInventoryForExport();
+      const [fetchedRows, profile] = await Promise.all([
+        fetchFilteredInventoryForExport(),
+        fetchPharmacyProfile(),
+      ]);
       let rowsToExport = [];
 
       if (selectedItems.length > 0) {
@@ -1275,8 +1456,9 @@ const InventoryList = () => {
         return;
       }
 
+      const batchesByItemId = await fetchBatchRowsForExport(rowsToExport);
       setItemBatchData(rowsToExport);
-      exportToCSV(rowsToExport);
+      exportToExcel(rowsToExport, batchesByItemId, profile);
     } catch (error) {
       console.error("API error:", error);
       if (error?.response?.status === 401) {
@@ -1287,14 +1469,14 @@ const InventoryList = () => {
         history.push("/");
       } else {
         toast.dismiss();
-        toast.error("Failed to download CSV.");
+        toast.error("Failed to download stock file.");
       }
     } finally {
       setIsDownloadLoading(false);
     }
   };
 
-  const getInventoryCsvFileName = () => {
+  const getInventoryExportFileName = () => {
     const sanitizePart = (val) =>
       String(val || "")
         .trim()
@@ -1345,61 +1527,229 @@ const InventoryList = () => {
     if (searchItem && String(searchItem).trim()) parts.push("search");
 
     if (parts.length === 0) {
-      return "total_stock_data.csv";
+      return "total_stock_data.xlsx";
     }
 
     const fileName = parts.join("_").slice(0, 100).replace(/_+$/, "");
-    return `${fileName}_data.csv`;
+    return `${fileName}_data.xlsx`;
   };
 
-  const formatCsvCell = (value) => {
-    if (value === null || value === undefined || value === "null") {
-      return '""';
-    }
-    const escaped = String(value).replace(/"/g, '""');
-    return `"${escaped}"`;
-  };
-
-  const exportToCSV = (rows) => {
-    if (!Array.isArray(rows) || rows.length === 0) {
+  const exportToExcel = (items, batchesByItemId = {}, profile = {}) => {
+    if (!Array.isArray(items) || items.length === 0) {
       return;
     }
 
-    const headers = [
-      "Item Name",
-      "Pack",
-      "MRP",
-      "Drug Group",
-      "Stock",
-      "Location",
-      "HSN Code",
-      "Category",
-      "Barcode No",
-    ];
+    const cleanVal = (val) => {
+      if (val === null || val === undefined || val === "null" || val === "-") {
+        return "";
+      }
+      return String(val).trim();
+    };
+    const toNum = (val) => {
+      const num = Number(val);
+      return Number.isFinite(num) ? num : 0;
+    };
+    const parseUnit = (val) => {
+      if (typeof val === "string" && val.includes("*")) {
+        const parts = val.split("*");
+        const parsed = toNum(parts[parts.length - 1]);
+        return parsed > 0 ? parsed : 1;
+      }
+      const parsed = toNum(val);
+      return parsed > 0 ? parsed : 1;
+    };
+    const round2 = (val) => Math.round((val + Number.EPSILON) * 100) / 100;
 
-    const headerRow = headers.map((h) => formatCsvCell(h)).join(",");
+    const companyMap = {};
+    if (Array.isArray(companyList)) {
+      companyList.forEach((c) => {
+        if (c?.id !== undefined && c?.id !== null) {
+          companyMap[String(c.id)] = c.company_name;
+        }
+      });
+    }
 
-    const csvRows = rows.map((row) => {
-      const packValue = row?.old_unit ? `1*${row.old_unit}` : "1*1";
-      const values = [
-        row?.iteam_name || "-",
-        packValue,
-        row?.mrp !== undefined && row?.mrp !== null && row?.mrp !== "null" && row?.mrp !== "" ? row.mrp : "-",
-        row?.drug_group_name && row?.drug_group_name !== "null" ? row.drug_group_name : "-",
-        row?.stock !== undefined && row?.stock !== null && row?.stock !== "null" && row?.stock !== "" ? row.stock : "-",
-        row?.location && row?.location !== "null" ? row.location : "-",
-        row?.hsn_code && row?.hsn_code !== "null" ? row.hsn_code : "-",
-        row?.item_category_id && row?.item_category_id !== "null" ? row.item_category_id : "-",
-        row?.barcode && row?.barcode !== "null" ? row.barcode : "-",
-      ];
-      return values.map(formatCsvCell).join(",");
+    const groupedByCompany = {};
+    items.forEach((item) => {
+      const itemBatches = batchesByItemId[String(item?.id)] || [];
+      const nonZeroBatches = itemBatches.filter(
+        (b) => toNum(b?.qty ?? b?.stock) !== 0
+      );
+      const sourceRows =
+        nonZeroBatches.length > 0
+          ? nonZeroBatches
+          : itemBatches.length > 0
+            ? [itemBatches[0]]
+            : [null];
+
+      sourceRows.forEach((batch) => {
+        const rawCompany =
+          batch?.company_name ||
+          item?.company_name ||
+          companyMap[String(batch?.company_id ?? item?.company_id)] ||
+          "";
+        const companyName = cleanVal(rawCompany).toUpperCase() || "OTHER";
+        const itemName = cleanVal(
+          batch?.iteam_name || batch?.item_name || item?.iteam_name
+        ).toUpperCase();
+        const unitVal = parseUnit(batch?.unit || item?.old_unit || item?.unit);
+        const batchNo = cleanVal(batch?.batch_name || batch?.batch_number);
+        const stockVal = batch
+          ? toNum(batch?.qty ?? batch?.stock ?? 0)
+          : toNum(item?.stock ?? 0);
+        const newMrpRaw = toNum(batch?.mrp ?? item?.mrp ?? 0);
+        const newMrp = round2(newMrpRaw);
+        const sRate = round2(newMrpRaw / unitVal);
+        const srTot = round2(stockVal * sRate);
+        const ptrRaw = toNum(batch?.ptr ?? batch?.purchase_rate ?? item?.ptr ?? 0);
+        const pRate = round2(ptrRaw / unitVal);
+        const prTot = round2(stockVal * pRate);
+        const locat = cleanVal(batch?.location ?? item?.location).toUpperCase();
+        const barcode = cleanVal(batch?.barcode ?? item?.barcode);
+
+        if (!groupedByCompany[companyName]) {
+          groupedByCompany[companyName] = [];
+        }
+        groupedByCompany[companyName].push({
+          itemName,
+          unitVal,
+          batchNo,
+          stockVal,
+          sRate,
+          srTot,
+          pRate,
+          prTot,
+          locat,
+          barcode,
+          newMrp,
+        });
+      });
     });
 
-    const csvString = [headerRow, ...csvRows].join("\n");
+    const storeName = cleanVal(profile?.name || profile?.pharmacy_name).toUpperCase();
+    const addressPart = [
+      cleanVal(profile?.address),
+      cleanVal(profile?.address_line_two),
+      cleanVal(profile?.city),
+    ]
+      .filter(Boolean)
+      .join(", ")
+      .toUpperCase();
+    const phoneVal = cleanVal(profile?.phone_number);
+    const addressLine = [addressPart, phoneVal ? `PH. NO.-${phoneVal}` : ""]
+      .filter(Boolean)
+      .join(" ");
+    const gstinVal = cleanVal(profile?.gst_pan).toUpperCase();
+    const gstinLine = `GSTIN : ${gstinVal}`;
+    const companyFilterLabel = manufacturer?.company_name
+      ? String(manufacturer.company_name).trim()
+      : "All company";
+    const asOnLine = `Current Stock Detail of ${companyFilterLabel} as on: ${format(
+      new Date(),
+      "dd/MM/yyyy"
+    )}   Page: 0`;
 
-    // Create a Blob object for the CSV and trigger the download
-    const blob = new Blob([csvString], { type: "text/csv;charset=utf-8;" });
-    saveAs(blob, getInventoryCsvFileName());
+    const headers = [
+      "SrNo",
+      "ItemName",
+      "Unit",
+      "Batch",
+      "Stock",
+      "S.Rate",
+      "SR.Tot",
+      "P.Rate",
+      "PR.Tot",
+      "Locat",
+      "Barcode",
+      "NewMrp",
+    ];
+
+    const sheetRows = [
+      [storeName],
+      [addressLine],
+      [gstinLine],
+      [asOnLine],
+      headers,
+    ];
+
+    const companyNames = Object.keys(groupedByCompany).sort((a, b) => {
+      if (a === "OTHER") return 1;
+      if (b === "OTHER") return -1;
+      return a.localeCompare(b);
+    });
+
+    companyNames.forEach((companyName, groupIdx) => {
+      if (groupIdx > 0) {
+        sheetRows.push([]);
+      }
+      sheetRows.push(["", companyName]);
+
+      const companyItems = [...groupedByCompany[companyName]].sort((a, b) => {
+        const nameCmp = a.itemName.localeCompare(b.itemName);
+        if (nameCmp !== 0) return nameCmp;
+        return a.batchNo.localeCompare(b.batchNo);
+      });
+
+      companyItems.forEach((row, idx) => {
+        sheetRows.push([
+          idx + 1,
+          row.itemName,
+          row.unitVal,
+          row.batchNo,
+          row.stockVal,
+          row.sRate,
+          row.srTot,
+          row.pRate,
+          row.prTot,
+          row.locat,
+          row.barcode,
+          row.newMrp,
+        ]);
+      });
+    });
+
+    const worksheet = XLSX.utils.aoa_to_sheet(sheetRows);
+
+    // Keep Batch, Locat, Barcode as text cells so leading zeros / long barcodes stay intact
+    for (let r = 5; r < sheetRows.length; r++) {
+      [3, 9, 10].forEach((c) => {
+        const addr = XLSX.utils.encode_cell({ r, c });
+        if (worksheet[addr] && worksheet[addr].v !== undefined && worksheet[addr].v !== "") {
+          worksheet[addr].t = "s";
+          worksheet[addr].v = String(worksheet[addr].v);
+        }
+      });
+    }
+
+    const colWidths = headers.map((h, colIdx) => {
+      let maxLen = h.length;
+      const startRow = colIdx <= 1 ? 0 : 4;
+      for (let r = startRow; r < sheetRows.length; r++) {
+        const cell = sheetRows[r]?.[colIdx];
+        if (cell !== undefined && cell !== null) {
+          const len = String(cell).length;
+          if (colIdx === 0 && r < 4) {
+            maxLen = Math.max(maxLen, Math.min(len + 2, 36));
+          } else {
+            maxLen = Math.max(maxLen, len);
+          }
+        }
+      }
+      return { wch: Math.max(maxLen + 2, colIdx === 1 ? 30 : 7) };
+    });
+    worksheet["!cols"] = colWidths;
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Stock Detail");
+
+    const excelBuffer = XLSX.write(workbook, {
+      bookType: "xlsx",
+      type: "array",
+    });
+    const blob = new Blob([excelBuffer], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+    saveAs(blob, getInventoryExportFileName());
   };
 
 
@@ -1420,7 +1770,7 @@ const InventoryList = () => {
 
   return (
     <>
-      
+
       <ToastContainer
         position="top-right"
         autoClose={5000}
@@ -2508,7 +2858,7 @@ const InventoryList = () => {
                               : item.drug_group_name?.toUpperCase() || "-"}
                           </td>
                         </Tooltip>
-                        <Tooltip title="Stock Adjusted" placement="left" arrow>
+                        <Tooltip title={isZeroStockItem(item) ? "" : "Stock Adjusted"} placement="left" arrow>
                           <td
                           // onClick={() => {
                           //   history.push(`/inventoryView/${item.id}`);
@@ -2519,9 +2869,15 @@ const InventoryList = () => {
                                 src="./approve.png"
                                 className="report-icon inline mr-2"
                                 alt="csv "
+                                style={{
+                                  cursor: isZeroStockItem(item) ? "not-allowed" : "pointer",
+                                  opacity: isZeroStockItem(item) ? 0.5 : 1,
+                                }}
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  handelAddOpen(item);
+                                  if (!isZeroStockItem(item)) {
+                                    handelAddOpen(item);
+                                  }
                                 }}
                               />
                               {item.stock === "null" || item.stock === ""
@@ -3254,7 +3610,7 @@ const InventoryList = () => {
                   disablePortal
                   options={purchaseItemData}
                   size="small"
-                  disabled
+                  // disabled
                   value={selectedItem}
                   onChange={handleOptionChange}
                   getOptionLabel={(option) => option.iteam_name}
@@ -3292,7 +3648,7 @@ const InventoryList = () => {
                 <span className="title primary mb-2">Company</span>
                 <TextField
                   autoComplete="off"
-                  disabled
+                  // disabled
                   size="small"
                   placeholder="Company Name"
                   value={
@@ -3305,42 +3661,76 @@ const InventoryList = () => {
 
               <div className="w-full">
                 <span className="title primary mb-2">Unit</span>
-                <TextField autoComplete="off" disabled size="small" value={unit} placeholder="Unit" />
+                <TextField autoComplete="off" size="small" value={unit} placeholder="Unit" />
               </div>
 
               <div className="w-full">
                 <span className="title primary mb-2">Expiry</span>
-                <TextField autoComplete="off" disabled size="small" value={expiry} placeholder="Expiry" />
+                <TextField autoComplete="off" size="small" value={expiry} placeholder="Expiry" />
               </div>
 
               <div className="w-full">
                 <span className="title primary mb-2">MRP</span>
-                <TextField autoComplete="off" disabled size="small" type="number" value={mrp} placeholder="MRP" />
+                <TextField autoComplete="off" size="small" type="number" value={mrp} placeholder="MRP" />
               </div>
 
               <div className="w-full">
                 <span className="title primary mb-2">Current Stock</span>
-                <TextField autoComplete="off" disabled size="small" type="number" value={stock} placeholder="0" />
+                <TextField autoComplete="off" size="small" type="number" value={stock} placeholder="0" />
               </div>
 
               <div className="w-full">
-                <span className="title primary mb-2">Maintain Stock</span>
+                <span className="title primary mb-2">
+                  Stock Adjusted <span className="text-red-600">*</span>
+                </span>
+                <div className="flex flex-row gap-3">
+                  <Button
+                    style={{
+                      background: "var(--COLOR_UI_PHARMACY)",
+                      color: "white",
+                    }}
+                    variant="contained"
+                    onClick={() => setAdjustType((prev) => !prev)}
+                  >
+                    {adjustType ? "-" : "+"}
+                  </Button>
+                  <TextField
+                    autoComplete="off"
+                    size="small"
+                    type="number"
+                    value={stockAdjust}
+                    placeholder="No."
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setStockAdjust(val === "" ? "" : parseFloat(val));
+                      if (errors.stockAdjust) {
+                        setErrors((prev) => ({
+                          ...prev,
+                          stockAdjust: "",
+                        }));
+                      }
+                    }}
+                    className="w-full"
+                  />
+                </div>
+                {errors.stockAdjust && (
+                  <span style={{ color: "red", fontSize: "12px" }}>
+                    {errors.stockAdjust}
+                  </span>
+                )}
+              </div>
+
+              <div className="w-full">
+                <span className="title primary mb-2">Remaining Stock</span>
                 <TextField
                   autoComplete="off"
+                  disabled
                   size="small"
                   type="number"
-                  value={stockAdjust}
-                  placeholder="0"
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setStockAdjust(val === "" ? "" : parseFloat(val));
-                  }}
+                  value={remainingStock}
+                  placeholder="Remaining Stock"
+                  className="w-full"
                 />
-              </div>
-
-              <div className="w-full">
-                <span className="title primary mb-2">Stock Adjust</span>
-                <TextField autoComplete="off" disabled size="small" type="number" value={remainingStock} placeholder="0" />
               </div>
             </div>
           </DialogContentText>

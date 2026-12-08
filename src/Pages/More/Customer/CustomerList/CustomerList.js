@@ -1424,10 +1424,9 @@ const CustomerList = () => {
                         return option.name || "";
                       }}
                       value={customer}
-                      onInputChange={(event, newInputValue) => {
-                        const formattedVal =
-                          newInputValue.charAt(0).toUpperCase() +
-                          newInputValue.slice(1).toLowerCase();
+                      inputValue={(customer || "").toUpperCase()}
+                      onInputChange={(event, newInputValue, reason) => {
+                        const formattedVal = (newInputValue || "").toUpperCase();
                         setCustomer(formattedVal);
 
                         if (errors.customer) {
@@ -1437,7 +1436,9 @@ const CustomerList = () => {
                           }));
                         }
 
-                        searchCustomersForPopup(formattedVal);
+                        if (reason !== "reset") {
+                          searchCustomersForPopup(formattedVal);
+                        }
                       }}
                       onChange={(event, newValue) => {
                         if (newValue && typeof newValue === "object") {
@@ -1445,7 +1446,7 @@ const CustomerList = () => {
                           setIsEditMode(true);
                           setHeader("Edit Customer");
                           setButtonLabel("Update");
-                          setCustomer(newValue.name || "");
+                          setCustomer((newValue.name || "").toUpperCase());
                           setMobileNo(newValue.phone_number || "");
                           setEmailId(newValue.email || "");
                           setAmount(newValue.balance || 0);
@@ -1477,7 +1478,15 @@ const CustomerList = () => {
                           size="small"
                           placeholder="Customer Name"
                           error={!!errors.customer}
+                          inputProps={{
+                            ...params.inputProps,
+                            style: { textTransform: "uppercase" },
+                            autoComplete: "off",
+                          }}
                           sx={{
+                            "& input::placeholder": {
+                              textTransform: "none",
+                            },
                             "& .MuiOutlinedInput-root": {
                               "& .MuiOutlinedInput-notchedOutline": {
                                 borderColor: errors.customer

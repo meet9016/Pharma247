@@ -85,9 +85,16 @@ const BankAccount = () => {
   const [openAddPopUpAdjust, setOpenAddPopUpAdjust] = useState(false);
   const [tabValue, setTabValue] = useState(0);
 
+  const getFinancialYearStartDate = () => {
+    const today = new Date();
+    const financialYearStartYear =
+      today.getMonth() >= 3 ? today.getFullYear() : today.getFullYear() - 1;
+    return new Date(financialYearStartYear, 3, 1);
+  };
+
   // const [startdate, setStartDate] = useState(dayjs().add(-30, 'day'));
   // const [enddate, setEndDate] = useState(dayjs());
-  const [startDate, setStartDate] = useState(subDays(new Date(), 30));
+  const [startDate, setStartDate] = useState(getFinancialYearStartDate);
   const [endDate, setEndDate] = useState(new Date());
   const [search, setSearch] = useState("");
   const [remarks, setRemarks] = useState("");

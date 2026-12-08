@@ -2485,6 +2485,19 @@ const InventoryView = () => {
                         autoComplete="off"
                         {...params}
                         placeholder="Select Company"
+                        inputProps={{
+                          ...params.inputProps,
+                          style: { textTransform: "uppercase" },
+                          autoComplete: "off",
+                          onInput: (e) => {
+                            e.target.value = e.target.value.toUpperCase();
+                          },
+                        }}
+                        sx={{
+                          "& input::placeholder": {
+                            textTransform: "none",
+                          },
+                        }}
                       />
                     )}
                   />
@@ -2512,6 +2525,19 @@ const InventoryView = () => {
                         autoComplete="off"
                         {...params}
                         placeholder="Select DrugGroup"
+                        inputProps={{
+                          ...params.inputProps,
+                          style: { textTransform: "uppercase" },
+                          autoComplete: "off",
+                          onInput: (e) => {
+                            e.target.value = e.target.value.toUpperCase();
+                          },
+                        }}
+                        sx={{
+                          "& input::placeholder": {
+                            textTransform: "none",
+                          },
+                        }}
                       />
                     )}
                   />
@@ -2600,11 +2626,9 @@ const InventoryView = () => {
                 size="small"
                 style={{ width: "100%" }}
                 value={drugGroupName}
+                inputProps={{ style: { textTransform: "uppercase" } }}
                 onChange={(e) => {
-                  const value = e.target.value;
-                  const capitalized =
-                    value.charAt(0).toUpperCase() + value.slice(1);
-                  setDrugGroupName(capitalized);
+                  setDrugGroupName(e.target.value.toUpperCase());
                   setDrugGroupError("");
                 }}
                 required
@@ -2616,6 +2640,9 @@ const InventoryView = () => {
                 }}
                 sx={{
                   width: "100%",
+                  "& input::placeholder": {
+                    textTransform: "none",
+                  },
                   "& .MuiOutlinedInput-root": {
                     "& .MuiOutlinedInput-notchedOutline": {
                       borderColor: drugGroupError
@@ -2701,11 +2728,9 @@ const InventoryView = () => {
                 size="small"
                 style={{ width: "100%" }}
                 value={companyName}
+                inputProps={{ style: { textTransform: "uppercase" } }}
                 onChange={(e) => {
-                  const value = e.target.value;
-                  const capitalized =
-                    value.charAt(0).toUpperCase() + value.slice(1);
-                  setCompanyName(capitalized);
+                  setCompanyName(e.target.value.toUpperCase());
                   setCompanyError("");
                 }}
                 onKeyDown={(e) => {
@@ -2716,6 +2741,9 @@ const InventoryView = () => {
                 error={!!companyError}
                 sx={{
                   width: "100%",
+                  "& input::placeholder": {
+                    textTransform: "none",
+                  },
                   "& .MuiOutlinedInput-root": {
                     "&.Mui-error fieldset": {
                       borderColor: "red !important",
