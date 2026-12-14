@@ -376,7 +376,9 @@ const StaffMember = () => {
                             </div>
 
                             <div className="flex gap-6">
-                                <Button variant="contained" color="primary" style={{ background: "var(--color1)", color: "white", textTransform: 'none', marginBottom: "25px" }} onClick={handelAddOpen}> <AddIcon className="mr-2" />Add New Member</Button>
+                                {hasPermission(permissions, "staff members create") && (
+                                    <Button variant="contained" color="primary" style={{ background: "var(--color1)", color: "white", textTransform: 'none', marginBottom: "25px" }} onClick={handelAddOpen}> <AddIcon className="mr-2" />Add New Member</Button>
+                                )}
                             </div>
                         </div>
 

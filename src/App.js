@@ -84,7 +84,7 @@ import StaffMember from './Pages/profile/Staff-Sessions/StaffMember';
 import ManageStaffRole from './Pages/profile/Staff-Sessions/ManageStaffRole';
 import CreateRole from './Pages/profile/Staff-Sessions/Create-Role/CreateRole';
 import ErrorPage from './componets/ErrorPage/errorPage';
-import { ProtectedComponent, ProtectedRoute } from './componets/permission';
+import { PermissionGate, ProtectedComponent, ProtectedRoute } from './componets/permission';
 import Company from './Pages/More/Company/Company';
 import DrugGroup from './Pages/More/DrugGroup/DrugGroup';
 import ActivityLog from './Pages/More/ActivityLog/ActivityLog';
@@ -496,7 +496,9 @@ function App() {
             </Route>
             <Route path='/itemMaster'>
               <Protected>
-                <Itemmaster />
+                <PermissionGate requiredPermission="item master view">
+                  <Itemmaster />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/inventory'>
@@ -521,32 +523,44 @@ function App() {
             </Route>
             <Route path='/customer'>
               <Protected>
-                <CustomerList />
+                <PermissionGate requiredPermission="customer view">
+                  <CustomerList />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/customerView/:id'>
               <Protected>
-                <CustomerView />
+                <PermissionGate requiredPermission="customer view">
+                  <CustomerView />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/doctors'>
               <Protected>
-                <DoctorList />
+                <PermissionGate requiredPermission="doctor view">
+                  <DoctorList />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/doctor/:id'>
               <Protected>
-                <DoctorView />
+                <PermissionGate requiredPermission="doctor view">
+                  <DoctorView />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/addDistributer'>
               <Protected>
-                <AddDistributer />
+                <PermissionGate requiredPermission="distributor create">
+                  <AddDistributer />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/distributorList'>
               <Protected>
-                <DistributerList />
+                <PermissionGate requiredPermission="distributor view">
+                  <DistributerList />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/reconciliation'>
@@ -571,56 +585,89 @@ function App() {
               </Protected>
             </Route>
             <Route path='/reports'>
-              <ReportsMain />
+              <Protected>
+                <PermissionGate
+                  requiredPermission={[
+                    "report accounting",
+                    "report stock",
+                    "report margin",
+                    "report gst",
+                    "report entelligent",
+                    "report others",
+                  ]}
+                >
+                  <ReportsMain />
+                </PermissionGate>
+              </Protected>
             </Route>
             <Route path='/DistributerView/:id'>
               <Protected>
-                <DistributerView />
+                <PermissionGate requiredPermission="distributor view">
+                  <DistributerView />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/paymentList'>
               <Protected>
-                <PaymentList />
+                <PermissionGate requiredPermission="purchase payment view">
+                  <PaymentList />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/purchase'>
               <Protected>
-                <PurchaseList />
+                <PermissionGate requiredPermission="purchase bill view">
+                  <PurchaseList />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/purchaseView/:id'>
               <Protected>
-                <PurchaseView />
+                <PermissionGate requiredPermission="purchase bill view">
+                  <PurchaseView />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/purchaseEdit/:id/:randomNumber'>
               <Protected>
-                <EditPurchaseBill />
+                <PermissionGate requiredPermission="purchase bill edit">
+                  <EditPurchaseBill />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/purchaseReturn'>
               <Protected>
-                <ReturnList />
+                <PermissionGate requiredPermission="purchase return bill view">
+                  <ReturnList />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/PurchaseReturnView:id'>
               <Protected>
-                <ReturnView />
+                <PermissionGate requiredPermission="purchase return bill view">
+                  <ReturnView />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/PurchaseReturnEdit/:id'>
               <Protected>
-                <EditReturnBill />
+                <PermissionGate requiredPermission="purchase return bill edit">
+                  <EditReturnBill />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/purchaseAdd'>
               <Protected>
-                <AddPurchaseBill />
+                <PermissionGate requiredPermission="purchase bill create">
+                  <AddPurchaseBill />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/PurchaseReturnAdd'>
               <Protected>
-                <AddReturnbill />
+                <PermissionGate requiredPermission="purchase return bill create">
+                  <AddReturnbill />
+                </PermissionGate>
               </Protected>
             </Route>
             {/* <Route path='/purchase/purchasereturn'>
@@ -632,171 +679,261 @@ function App() {
               </Protected>
             </Route> */}
             <Route path='/sale'>
-              <Salelist />
+              <Protected>
+                <PermissionGate requiredPermission="sale bill view">
+                  <Salelist />
+                </PermissionGate>
+              </Protected>
             </Route>
             <Route path='/saleAdd'>
-              <Addsale />
+              <Protected>
+                <PermissionGate requiredPermission="sale bill create">
+                  <Addsale />
+                </PermissionGate>
+              </Protected>
             </Route>
             <Route path='/saleView/:id'>
-              <SaleView />
+              <Protected>
+                <PermissionGate requiredPermission="sale bill view">
+                  <SaleView />
+                </PermissionGate>
+              </Protected>
             </Route>
             <Route path='/saleEdit/:id/:randomNumber'>
-              <EditSaleBill />
+              <Protected>
+                <PermissionGate requiredPermission="sale bill edit">
+                  <EditSaleBill />
+                </PermissionGate>
+              </Protected>
             </Route>
             <Route path='/saleReturn'>
-              <SalereturnList />
+              <Protected>
+                <PermissionGate requiredPermission="sale return bill view">
+                  <SalereturnList />
+                </PermissionGate>
+              </Protected>
             </Route>
             <Route path='/saleReturnAdd'>
-              <Salereturn />
+              <Protected>
+                <PermissionGate requiredPermission="sale return bill create">
+                  <Salereturn />
+                </PermissionGate>
+              </Protected>
             </Route>
             <Route path='/SaleReturnView/:id'>
-              <SaleReturnView />
+              <Protected>
+                <PermissionGate requiredPermission="sale return bill view">
+                  <SaleReturnView />
+                </PermissionGate>
+              </Protected>
             </Route>
             <Route path='/SaleReturnEdit/:id'>
-              <EditSaleReturn />
+              <Protected>
+                <PermissionGate requiredPermission="sale return bill edit">
+                  <EditSaleReturn />
+                </PermissionGate>
+              </Protected>
             </Route>
             <Route path='/OrderList'>
               <OrderList />
             </Route>
             <Route path='/CashManagement'>
-              <CashManage />
+              <Protected>
+                <PermissionGate requiredPermission="cash management view">
+                  <CashManage />
+                </PermissionGate>
+              </Protected>
             </Route>
 
             <Route path='/expenseManage'>
               <Protected>
-                <ManageExpense />
+                <PermissionGate requiredPermission="manage expense view">
+                  <ManageExpense />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/BankAccountDetails'>
               <Protected>
-                <BankAccount />
+                <PermissionGate requiredPermission="bank account view">
+                  <BankAccount />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/itemWise'>
               <Protected>
-                <ItemWiseMargin />
+                <PermissionGate requiredPermission="report margin">
+                  <ItemWiseMargin />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/bill-item-wise-margin'>
               <Protected>
-                <BillItemWiseMargin />
+                <PermissionGate requiredPermission="report margin">
+                  <BillItemWiseMargin />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/gst-purchase-register'>
               <Protected>
-                <PurchaseRegister />
+                <PermissionGate requiredPermission="report gst">
+                  <PurchaseRegister />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/gst-purchase-bills'>
               <Protected>
-                <PurchaseBillReport />
+                <PermissionGate requiredPermission="report gst">
+                  <PurchaseBillReport />
+                </PermissionGate>
               </Protected>
             </Route>
 
 
             <Route path='/gst-sales-bills'>
               <Protected>
-                <SalesBill />
+                <PermissionGate requiredPermission="report gst">
+                  <SalesBill />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/gst-hsn-wise'>
               <Protected>
-                <HsnWiseGst />
+                <PermissionGate requiredPermission="report gst">
+                  <HsnWiseGst />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/gst-GSTR1'>
               <Protected>
-                <Gstr1 />
+                <PermissionGate requiredPermission="report gst">
+                  <Gstr1 />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/gst-GSTR2'>
               <Protected>
-                <Gstr2 />
+                <PermissionGate requiredPermission="report gst">
+                  <Gstr2 />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/gst-GSTR-3B'>
               <Protected>
-                <Gstr_3B />
+                <PermissionGate requiredPermission="report gst">
+                  <Gstr_3B />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/day-wise-summary'>
               <Protected>
-                <DayWiseSummary />
+                <PermissionGate requiredPermission="report gst">
+                  <DayWiseSummary />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/account-purchase-payment-summary'>
               <Protected>
-                <PurchasePaymentSummary />
+                <PermissionGate requiredPermission="report accounting">
+                  <PurchasePaymentSummary />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/others-item-doctor-wise'>
               <Protected>
-                <DoctorItemWise />
+                <PermissionGate requiredPermission="report others">
+                  <DoctorItemWise />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/others-company-items-analysis'>
               <Protected>
-                <CompanyItemWise />
+                <PermissionGate requiredPermission="report others">
+                  <CompanyItemWise />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/others-staff-wise-activity-summary'>
               <Protected>
-                <StaffWiseActivity />
+                <PermissionGate requiredPermission="report others">
+                  <StaffWiseActivity />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/others-sales-summary-report'>
               <Protected>
-                <SaleSummary />
+                <PermissionGate requiredPermission="report others">
+                  <SaleSummary />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/stock-purchase-return-report'>
               <Protected>
-                <Purchase_Return_Report />
+                <PermissionGate requiredPermission="report stock">
+                  <Purchase_Return_Report />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/stock-inventory-reconciliation'>
               <Protected>
-                <Inventory_Reconciliation />
+                <PermissionGate requiredPermission="report stock">
+                  <Inventory_Reconciliation />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/stock-expiring-items'>
               <Protected>
-                <Expiring_Items />
+                <PermissionGate requiredPermission="report stock">
+                  <Expiring_Items />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/stock-item-batchwise'>
               <Protected>
-                <Item_Batch_wiseStock />
+                <PermissionGate requiredPermission="report stock">
+                  <Item_Batch_wiseStock />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/stock-non-moving'>
               <Protected>
-                <Non_Moving_items />
+                <PermissionGate requiredPermission="report stock">
+                  <Non_Moving_items />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/stock-stock-adjustment'>
               <Protected>
-                <Stock_AdjustMent_Report />
+                <PermissionGate requiredPermission="report stock">
+                  <Stock_AdjustMent_Report />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/monthly-sales-overview'>
               <Protected>
-                <Monthly_sales_Overview />
+                <PermissionGate requiredPermission="report entelligent">
+                  <Monthly_sales_Overview />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/top-selling-items'>
               <Protected>
-                <Top_Selling_Items />
+                <PermissionGate requiredPermission="report entelligent">
+                  <Top_Selling_Items />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/top-customers'>
               <Protected>
-                <Top_Customers />
+                <PermissionGate requiredPermission="report entelligent">
+                  <Top_Customers />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/top-distributors'>
               <Protected>
-                <Top_Distributor />
+                <PermissionGate requiredPermission="report entelligent">
+                  <Top_Distributor />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/aboutInfo'>
@@ -811,12 +948,16 @@ function App() {
             </Route>
             <Route path='/plans'>
               <Protected>
-                <Plans />
+                <PermissionGate requiredPermission="profile plan view">
+                  <Plans />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/referEarn'>
               <Protected>
-                <ReferEarn />
+                <PermissionGate requiredPermission="profile plan view">
+                  <ReferEarn />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/password'>
@@ -826,12 +967,16 @@ function App() {
             </Route>
             <Route path='/StaffMember'>
               <Protected>
-                <StaffMember />
+                <PermissionGate requiredPermission="staff members view">
+                  <StaffMember />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/manageStaffRole'>
               <Protected>
-                <ManageStaffRole />
+                <PermissionGate requiredPermission="manage staff roles view">
+                  <ManageStaffRole />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/reconciliationManage'>
@@ -846,12 +991,16 @@ function App() {
             </Route>
             <Route path='/RolesAdd'>
               <Protected>
-                <CreateRole />
+                <PermissionGate requiredPermission="manage staff roles create">
+                  <CreateRole />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/RolesEdit/:id'>
               <Protected>
-                <CreateRole />
+                <PermissionGate requiredPermission="manage staff roles edit">
+                  <CreateRole />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path='/errorPage'>
@@ -868,7 +1017,9 @@ function App() {
             </Route>
             <Route path='/adjustStock'>
               <Protected>
-                <AdjustStock />
+                <PermissionGate requiredPermission="adjust stock create">
+                  <AdjustStock />
+                </PermissionGate>
               </Protected>
             </Route>
             <Route path={['/activity-log', '/Activity-log']}>

@@ -10,8 +10,10 @@ import { format, subDays, addYears } from "date-fns";
 import { Button } from "@mui/material";
 import Loader from "../../../componets/loader/Loader"
 import { useHistory } from "react-router-dom/cjs/react-router-dom.min";
+import usePermissions, { hasPermission } from "../../../componets/permission";
 
 const Plans = () => {
+  const permissions = usePermissions();
   const token = localStorage.getItem("token");
   const [isLoading, setIsLoading] = useState(false);
   const [togglePage, setTogglePage] = useState(true);
@@ -289,7 +291,9 @@ const Plans = () => {
                             <td key={column.id} style={{ borderRadius: "10px 0 0 10px" }}>{item[column.id]}</td>
                           ))}
                           <td style={{ borderRadius: "0 10px 10px 0" }}>
-                            <GetAppIcon className="primary" />
+                            {hasPermission(permissions, "profile plan download") && (
+                              <GetAppIcon className="primary" />
+                            )}
                           </td>
                         </tr>
                       ))}

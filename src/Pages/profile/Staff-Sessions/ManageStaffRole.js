@@ -12,9 +12,11 @@ import CloseIcon from '@mui/icons-material/Close';
 import axios from "axios";
 import Loader from "../../../componets/loader/Loader";
 import { FaCheckCircle } from "react-icons/fa";
+import usePermissions, { hasPermission } from "../../../componets/permission";
 
 const ManageStaffRole = () => {
     const history = useHistory()
+    const permissions = usePermissions();
     const [openAddPopUp, setOpenAddPopUp] = useState(false);
     const [header, setHeader] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -148,13 +150,15 @@ const ManageStaffRole = () => {
                                 </div>
 
                                 <div className="flex gap-6">
-                                    <Button variant="contained"
-                                        style={{
-                                            background: "var(--color1)",
-                                            color: "white", textTransform: 'none', marginBottom: "25px"
-                                        }}
-                                        onClick={(() => history.push('/RolesAdd'))}>
-                                        <AddIcon className="mr-2" />Create Role</Button>
+                                    {hasPermission(permissions, "manage staff roles create") && (
+                                        <Button variant="contained"
+                                            style={{
+                                                background: "var(--color1)",
+                                                color: "white", textTransform: 'none', marginBottom: "25px"
+                                            }}
+                                            onClick={(() => history.push('/RolesAdd'))}>
+                                            <AddIcon className="mr-2" />Create Role</Button>
+                                    )}
                                 </div>
                             </div>
                             <div className="overflow-x-auto mt-4 border-t pt-4">
@@ -205,25 +209,29 @@ const ManageStaffRole = () => {
                                                         <td style={{ borderRadius: "0 10px 10px 0" }}>
                                                             <div className="flex justify-center items-center">
                                                                 <VisibilityIcon className="primary mr-3" onClick={() => handelAddOpen(item.id)} />
-                                                                <BorderColorIcon
-                                                                    style={{ color: "var(--color1)" }}
-                                                                    className="primary mr-3"
-                                                                    onClick={() => history.push(`/RolesEdit/${item.id}`)}
-                                                                />
-                                                                <Tooltip title={displayStatus === "Active" ? "Deactivate" : "Activate"}>
-                                                                    {displayStatus === "Active" ? (
-                                                                        <DoNotDisturbIcon
-                                                                            className="text-red-600 mr-3"
-                                                                            onClick={() => handleDeactive(item.id)}
-                                                                        />
-                                                                    ) : (
-                                                                        <FaCheckCircle
-                                                                            className="text-blue-600 mr-3"
-                                                                            size={24}
-                                                                            onClick={() => handleDeactive(item.id)}
-                                                                        />
-                                                                    )}
-                                                                </Tooltip>
+                                                                {hasPermission(permissions, "manage staff roles edit") && (
+                                                                    <BorderColorIcon
+                                                                        style={{ color: "var(--color1)" }}
+                                                                        className="primary mr-3"
+                                                                        onClick={() => history.push(`/RolesEdit/${item.id}`)}
+                                                                    />
+                                                                )}
+                                                                {hasPermission(permissions, "manage staff roles activation") && (
+                                                                    <Tooltip title={displayStatus === "Active" ? "Deactivate" : "Activate"}>
+                                                                        {displayStatus === "Active" ? (
+                                                                            <DoNotDisturbIcon
+                                                                                className="text-red-600 mr-3"
+                                                                                onClick={() => handleDeactive(item.id)}
+                                                                            />
+                                                                        ) : (
+                                                                            <FaCheckCircle
+                                                                                className="text-blue-600 mr-3"
+                                                                                size={24}
+                                                                                onClick={() => handleDeactive(item.id)}
+                                                                            />
+                                                                        )}
+                                                                    </Tooltip>
+                                                                )}
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -260,25 +268,29 @@ const ManageStaffRole = () => {
                                                         <td style={{ borderRadius: "0 10px 10px 0" }}>
                                                             <div className="flex justify-center items-center">
                                                                 <VisibilityIcon className="primary mr-3" onClick={() => handelAddOpen(item.id)} />
-                                                                <BorderColorIcon
-                                                                    style={{ color: "var(--color1)" }}
-                                                                    className="primary mr-3"
-                                                                    onClick={() => history.push(`/RolesEdit/${item.id}`)}
-                                                                />
-                                                                <Tooltip title={displayStatus === "Active" ? "Deactivate" : "Activate"}>
-                                                                    {displayStatus === "Active" ? (
-                                                                        <DoNotDisturbIcon
-                                                                            className="text-red-600 mr-3"
-                                                                            onClick={() => handleDeactive(item.id)}
-                                                                        />
-                                                                    ) : (
-                                                                        <FaCheckCircle
-                                                                            className="text-blue-600 mr-3"
-                                                                            size={24}
-                                                                            onClick={() => handleDeactive(item.id)}
-                                                                        />
-                                                                    )}
-                                                                </Tooltip>
+                                                                {hasPermission(permissions, "manage staff roles edit") && (
+                                                                    <BorderColorIcon
+                                                                        style={{ color: "var(--color1)" }}
+                                                                        className="primary mr-3"
+                                                                        onClick={() => history.push(`/RolesEdit/${item.id}`)}
+                                                                    />
+                                                                )}
+                                                                {hasPermission(permissions, "manage staff roles activation") && (
+                                                                    <Tooltip title={displayStatus === "Active" ? "Deactivate" : "Activate"}>
+                                                                        {displayStatus === "Active" ? (
+                                                                            <DoNotDisturbIcon
+                                                                                className="text-red-600 mr-3"
+                                                                                onClick={() => handleDeactive(item.id)}
+                                                                            />
+                                                                        ) : (
+                                                                            <FaCheckCircle
+                                                                                className="text-blue-600 mr-3"
+                                                                                size={24}
+                                                                                onClick={() => handleDeactive(item.id)}
+                                                                            />
+                                                                        )}
+                                                                    </Tooltip>
+                                                                )}
                                                             </div>
                                                         </td>
                                                     </tr>

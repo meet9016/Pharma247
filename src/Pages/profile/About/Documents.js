@@ -14,9 +14,11 @@ import axios from "axios"
 import { toast, ToastContainer } from "react-toastify"
 import { cleanDigitSectionValue } from "@mui/x-date-pickers/internals/hooks/useField/useField.utils"
 import { useHistory } from "react-router-dom/cjs/react-router-dom.min";
+import usePermissions, { hasPermission } from "../../../componets/permission";
 
 const Documents = () => {
     const history = useHistory()
+    const permissions = usePermissions();
 
     const token = localStorage.getItem("token");
     const [header, setHeader] = useState('');
@@ -414,14 +416,16 @@ const Documents = () => {
 
                             <div className="flex justify-start mt-5" style={{ paddingLeft: "5%" }}>
                                 <div className="self-end">
-                                    <Button
-                                        variant="contained"
-                                        color="primary"
-                                        style={{ textTransform: 'none', backgroundColor: "var(--color1)" }}
-                                        onClick={documentDetails}
-                                    >
-                                        Update
-                                    </Button>
+                                    {hasPermission(permissions, "profile document add") && (
+                                        <Button
+                                            variant="contained"
+                                            color="primary"
+                                            style={{ textTransform: 'none', backgroundColor: "var(--color1)" }}
+                                            onClick={documentDetails}
+                                        >
+                                            Update
+                                        </Button>
+                                    )}
                                 </div>
                             </div>
                         </div>

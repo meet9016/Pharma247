@@ -9,9 +9,11 @@ import Loader from "../../../componets/loader/Loader";
 import { toast, ToastContainer } from "react-toastify";
 import profileImage from "../../../componets/Images/userProfile.png";
 import { useHistory } from "react-router-dom/cjs/react-router-dom.min";
+import usePermissions, { hasPermission } from "../../../componets/permission";
 
 const AboutInfo = () => {
   const history = useHistory()
+  const permissions = usePermissions();
 
   const [pharmacyName, setPharmacyName] = useState("");
   const [ownerName, setOwnerName] = useState("");
@@ -384,16 +386,18 @@ toast.success(response.data.message);
                   />
                 </Box>
                 <Box className="aboutPharmacy ">
-                  <Button
-                    variant="contained"
-                    sx={{
-                      textTransform: "none",
-                      background: "var(--color1)",
-                    }}
-                    onClick={aboutDetails}
-                  >
-                    Update
-                  </Button>
+                  {hasPermission(permissions, "profile details update") && (
+                    <Button
+                      variant="contained"
+                      sx={{
+                        textTransform: "none",
+                        background: "var(--color1)",
+                      }}
+                      onClick={aboutDetails}
+                    >
+                      Update
+                    </Button>
+                  )}
                 </Box>
               </Box>
               <div className="p-4 img_prv_fldd ">

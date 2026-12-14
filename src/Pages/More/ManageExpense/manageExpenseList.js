@@ -41,9 +41,11 @@ import Loader from "../../../componets/loader/Loader";
 import NoData from "../../../componets/NoData/NoData";
 import { toast, ToastContainer } from "react-toastify";
 import { useHistory } from "react-router-dom/cjs/react-router-dom.min";
+import usePermissions, { hasPermission } from "../../../componets/permission";
 
 const ManageExpense = () => {
   const history = useHistory();
+  const permissions = usePermissions();
   const [isLoading, setIsLoading] = useState(true);
   const [isDownloadLoading, setIsDownloadLoading] = useState(false);
   const [startDate, setStartDate] = useState(subDays(new Date(), 15));
@@ -529,50 +531,54 @@ const ManageExpense = () => {
                   className="headerList both_btn_expn"
                   style={{ marginBottom: "10px" }}
                 >
-                  <Button
-                    variant="contained"
-                    className="gap-2 add_btn_expn"
-                    style={{
-                      textTransform: "none",
-                      background: "var(--color1)",
-                    }}
-                    onClick={() => setOpenAddPopUp(true)}
-                  >
-                    {" "}
-                    <AddIcon className="" />
-                    Add  Expense
-                  </Button>
-                  <Button
-                    variant="contained"
-                    className="gap-7 add_btn_expn"
-                    style={{
-                      background: "var(--color1)",
-                      color: "white",
-                      // paddingLeft: "35px",
-                      textTransform: "none",
-                      display: "flex",
-                    }}
-                    onClick={handlePdf}
-                    disabled={isDownloadLoading}
-                  >
-                    {isDownloadLoading ? (
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: "#fff" }}>
-                        <CircularProgress size={16} style={{ color: "white" }} />
-                        Generating...
-                      </span>
-                    ) : (
-                      <>
-                        <div style={{ display: "flex", alignItems: "center" }}>
-                          <img
-                            src="/csv-file.png"
-                            className="report-icon absolute mr-10"
-                            alt="csv "
-                          />
-                        </div>
-                        Download
-                      </>
-                    )}
-                  </Button>
+                  {hasPermission(permissions, "manage expense create") && (
+                    <Button
+                      variant="contained"
+                      className="gap-2 add_btn_expn"
+                      style={{
+                        textTransform: "none",
+                        background: "var(--color1)",
+                      }}
+                      onClick={() => setOpenAddPopUp(true)}
+                    >
+                      {" "}
+                      <AddIcon className="" />
+                      Add  Expense
+                    </Button>
+                  )}
+                  {hasPermission(permissions, "manage expense download") && (
+                    <Button
+                      variant="contained"
+                      className="gap-7 add_btn_expn"
+                      style={{
+                        background: "var(--color1)",
+                        color: "white",
+                        // paddingLeft: "35px",
+                        textTransform: "none",
+                        display: "flex",
+                      }}
+                      onClick={handlePdf}
+                      disabled={isDownloadLoading}
+                    >
+                      {isDownloadLoading ? (
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: "#fff" }}>
+                          <CircularProgress size={16} style={{ color: "white" }} />
+                          Generating...
+                        </span>
+                      ) : (
+                        <>
+                          <div style={{ display: "flex", alignItems: "center" }}>
+                            <img
+                              src="/csv-file.png"
+                              className="report-icon absolute mr-10"
+                              alt="csv "
+                            />
+                          </div>
+                          Download
+                        </>
+                      )}
+                    </Button>
+                  )}
                 </div>
               </div>
               <div

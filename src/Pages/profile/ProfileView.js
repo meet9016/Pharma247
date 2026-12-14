@@ -28,6 +28,7 @@ const ProfileView = () => {
         history.push(path);
     };
     const hasStaffSessionsPermission = hasPermission(permissions, "staff members view") || hasPermission(permissions, "manage staff roles view");
+    const hasSettingPermission = hasPermission(permissions, "staff members view") || hasPermission(permissions, "sale whatsapp bill status check");
     useEffect(() => {
         fetchAboutDetails()
     }, [whatsappSwitch])
@@ -144,7 +145,7 @@ const ProfileView = () => {
                                             Profile Details
                                         </li>
                                     )}
-                                    {hasPermission(permissions, "profile details update") && (
+                                    {(hasPermission(permissions, "profile details update") || hasPermission(permissions, "profile document add")) && (
                                         <li
                                             className={`font-semibold p-2 cursor-pointer flex justify-between ${location.pathname === '/documents' ? 'bg-[var(--color2)] text-white rounded-lg' : 'hover:bg-[var(--color2)] hover:text-white rounded-lg'}`}
                                             onClick={() => handleItemClick('/documents', 'Documents')}
@@ -224,7 +225,7 @@ const ProfileView = () => {
                             </AccordionDetails>
                         </Accordion>
                     )}
-                    {hasStaffSessionsPermission && (
+                    {hasSettingPermission && (
                         <Accordion defaultExpanded >
                             <AccordionSummary sx={{ color: "var(--color1)" }} >
                                 <SupervisorAccountIcon sx={{ mb: 1 }} />
@@ -242,7 +243,7 @@ const ProfileView = () => {
                                                 Online Orders
                                             </li>
                                         )}
-                                        {hasPermission(permissions, "staff members view") && (
+                                        {hasPermission(permissions, "sale whatsapp bill status check") && (
                                             <li
                                                 className={'font-semibold items-center p-2 cursor-pointer flex justify-between rounded-lg '}
 

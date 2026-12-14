@@ -20,7 +20,12 @@ import axios from "axios";
 import { IconButton, } from "@mui/material";
 import Tooltip from "@mui/material/Tooltip";
 import { MdWatchLater } from "react-icons/md";
-import usePermissions, { canAccessSehatPoint, hasPermission } from "../componets/permission";
+import usePermissions, {
+  canAccessSehatPoint,
+  hasAnyPermission,
+  hasPermission,
+  PERMISSIONS_UPDATED_EVENT,
+} from "../componets/permission";
 import { toast, ToastContainer } from "react-toastify";
 import Search from "./Search";
 import { Typography } from "@mui/material";
@@ -41,20 +46,63 @@ const Header = () => {
   const [notificationsList, setNotificationsList] = useState([],);
   const hoverTimeoutRef = useRef(null);
 
+  const hasPurchaseView = hasPermission(permissions, "purchase bill view");
+  const hasPurchaseCreate = hasPermission(permissions, "purchase bill create");
+  const hasPurchaseReturnView = hasPermission(permissions, "purchase return bill view");
+  const hasPurchaseReturnCreate = hasPermission(permissions, "purchase return bill create");
+  const hasPurchasePaymentView = hasPermission(permissions, "purchase payment view");
+  const hasPurchaseMenu =
+    hasPurchaseView ||
+    hasPurchaseCreate ||
+    hasPurchaseReturnView ||
+    hasPurchaseReturnCreate ||
+    hasPurchasePaymentView;
+
+  const hasSaleView = hasPermission(permissions, "sale bill view");
+  const hasSaleCreate = hasPermission(permissions, "sale bill create");
+  const hasSaleReturnView = hasPermission(permissions, "sale return bill view");
+  const hasSaleReturnCreate = hasPermission(permissions, "sale return bill create");
+  const hasSalesMenu =
+    hasSaleView ||
+    hasSaleCreate ||
+    hasSaleReturnView ||
+    hasSaleReturnCreate;
+
+  const hasAnyReportPermission = hasAnyPermission(permissions, [
+    "report accounting",
+    "report stock",
+    "report margin",
+    "report gst",
+    "report entelligent",
+    "report others",
+  ]);
+
   /*<=============================================================================== get permissions  ======================================================================> */
 
-  const userPermission = async (token) => {
+  const userPermission = async (authToken) => {
+    if (!authToken || authToken === "undefined" || authToken === "null") {
+      return;
+    }
     let data = new FormData();
     try {
       await axios.post("user-permission", data, {
         headers: {
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${authToken}`,
         },
       })
         .then((response) => {
-          const permission = response.data.data;
+          if (response?.data?.status === 401) {
+            localStorage.removeItem("token");
+            localStorage.removeItem("userId");
+            localStorage.removeItem("role");
+            localStorage.clear();
+            history.push("/");
+            return;
+          }
+          const permission = Array.isArray(response?.data?.data) ? response.data.data : [];
           const encryptedPermission = encryptData(permission);
           localStorage.setItem("permissions", encryptedPermission);
+          window.dispatchEvent(new Event(PERMISSIONS_UPDATED_EVENT));
         });
     } catch (error) {
       console.error("API error:", error?.response?.status);
@@ -73,9 +121,11 @@ const Header = () => {
   }, []);
 
   useEffect(() => {
-    setToken(localStorage.getItem("token"));
-    // userPermission(token)
-
+    const activeToken = localStorage.getItem("token");
+    setToken(activeToken);
+    if (activeToken && activeToken !== "undefined" && activeToken !== "null") {
+      userPermission(activeToken);
+    }
   }, [token]);
 
 
@@ -286,7 +336,7 @@ const Header = () => {
                 <div className="hidden xl:block ">
                   <div className="ml-10 flex items-baseline space-x-4 ">
                     {/* <TextField value={checkedper} onChange={handleCheck} /> */}
-                    {hasPermission(permissions, "Item master view") && (
+                    {hasPermission(permissions, "item master view") && (
                       <div>
                         <Link to="/itemMaster">
                           <button
@@ -312,73 +362,66 @@ const Header = () => {
                         </button>
                       </Link>
                     </div>
-                    <div className="dropdown relative ">
-                      <button
-                        className="text-white font-medium letterspace0_5 py-2 px-4    primhover hover:rounded-md primhover  inline-flex items-center"
-                        data-toggle="dropdown"
-                      >
-                        <span className="mr-1 ">Purchase</span>
-                        <FaPlusCircle className="fill-current h-3 w-3 ml-1" />
-                      </button>
-                      <ul className="dropdown-menu absolute hidden text-gray-700 pt-3 shadow-lg w-48  ">
-                        <li className="block flex items-center border-b bg-white hover:bg-[var(--color2)]  hover:text-white">
-                          {hasPermission(permissions, "purchase bill view") && (
-                            <div className="w-36 border-r">
-                              <Link to="/purchase">
-                                <span
-                                  className="bg-white hover:bg-[var(--color2)]   transition-all py-2 px-4 block whitespace-no-wrap text-black hover:text-white flex"
-                                  href=""
-                                >
-                                  Purchase
-                                </span>
-                              </Link>
-                            </div>
+                    {hasPurchaseMenu && (
+                      <div className="dropdown relative ">
+                        <button
+                          className="text-white font-medium letterspace0_5 py-2 px-4    primhover hover:rounded-md primhover  inline-flex items-center"
+                          data-toggle="dropdown"
+                        >
+                          <span className="mr-1 ">Purchase</span>
+                          <FaPlusCircle className="fill-current h-3 w-3 ml-1" />
+                        </button>
+                        <ul className="dropdown-menu absolute hidden text-gray-700 pt-3 shadow-lg w-48  ">
+                          {(hasPurchaseView || hasPurchaseCreate) && (
+                            <li className="block flex items-center border-b bg-white hover:bg-[var(--color2)]  hover:text-white">
+                              {hasPurchaseView && (
+                                <div className="w-36 border-r">
+                                  <Link to="/purchase">
+                                    <span
+                                      className="bg-white hover:bg-[var(--color2)]   transition-all py-2 px-4 block whitespace-no-wrap text-black hover:text-white flex"
+                                      href=""
+                                    >
+                                      Purchase
+                                    </span>
+                                  </Link>
+                                </div>
+                              )}
+                              {/* {permissions.some(permission => permission["purchase bill create"]) && */}
+                              {hasPurchaseCreate && (
+                                <div className="">
+                                  <Link to="/purchaseAdd">
+                                    <FaPlusCircle className="fill-current h-3 w-3 ml-4" />
+                                  </Link>
+                                </div>
+                              )}
+                            </li>
                           )}
-                          {/* {permissions.some(permission => permission["purchase bill create"]) && */}
-                          {hasPermission(
-                            permissions,
-                            "purchase bill create"
-                          ) && (
-                              <div className="">
-                                <Link to="/purchaseAdd">
-                                  <FaPlusCircle className="fill-current h-3 w-3 ml-4" />
-                                </Link>
-                              </div>
-                            )}
-                        </li>
-                        <li className="block flex items-center border-b bg-white hover:bg-[var(--color2)]  hover:text-white">
-                          {hasPermission(
-                            permissions,
-                            "purchase return bill view"
-                          ) && (
-                              <div className="w-36 border-r">
-                                <Link to="/purchaseReturn">
-                                  <span
-                                    className="bg-white hover:bg-[var(--color2)]   transition-all py-2 px-4 block whitespace-no-wrap text-black hover:text-white flex"
-                                    href=""
-                                  >
-                                    Returns
-                                  </span>
-                                </Link>
-                              </div>
-                            )}
-                          {/* {permissions.some(permission => permission["purchase bill create"]) && */}
-                          {hasPermission(
-                            permissions,
-                            "purchase return bill create"
-                          ) && (
-                              <div className="">
-                                <Link to="/PurchaseReturnAdd">
-                                  <FaPlusCircle className="fill-current h-3 w-3 ml-4" />
-                                </Link>
-                              </div>
-                            )}
-                        </li>
+                          {(hasPurchaseReturnView || hasPurchaseReturnCreate) && (
+                            <li className="block flex items-center border-b bg-white hover:bg-[var(--color2)]  hover:text-white">
+                              {hasPurchaseReturnView && (
+                                <div className="w-36 border-r">
+                                  <Link to="/purchaseReturn">
+                                    <span
+                                      className="bg-white hover:bg-[var(--color2)]   transition-all py-2 px-4 block whitespace-no-wrap text-black hover:text-white flex"
+                                      href=""
+                                    >
+                                      Returns
+                                    </span>
+                                  </Link>
+                                </div>
+                              )}
+                              {/* {permissions.some(permission => permission["purchase bill create"]) && */}
+                              {hasPurchaseReturnCreate && (
+                                <div className="">
+                                  <Link to="/PurchaseReturnAdd">
+                                    <FaPlusCircle className="fill-current h-3 w-3 ml-4" />
+                                  </Link>
+                                </div>
+                              )}
+                            </li>
+                          )}
 
-                        {hasPermission(
-                          permissions,
-                          "purchase payment view"
-                        ) && (
+                          {hasPurchasePaymentView && (
                             <li className="block">
                               <Link to="/paymentList">
                                 <span
@@ -390,68 +433,69 @@ const Header = () => {
                               </Link>
                             </li>
                           )}
-                      </ul>
-                    </div>
-                    <div className="dropdown relative">
-                      <button
-                        className="text-white font-medium letterspace0_5 py-2 px-4 transition-all  primhover hover:rounded-md inline-flex items-center"
-                        data-toggle="dropdown"
-                      >
-                        <span className="mr-1">Sales</span>
-                        <FaPlusCircle className="fill-current h-3 w-3 ml-1" />
-                      </button>
-                      <ul className="dropdown-menu absolute hidden text-gray-700 pt-3 shadow-lg w-48" style={{ zIndex: 999 }}>
-                        <li className="block flex items-center bg-white border-b-2 hover:bg-[var(--color2)]   hover:text-white">
-                          {hasPermission(permissions, "sale bill view") && (
-                            <div className="w-36 border-r-2">
-                              <Link to="/sale">
-                                <span
-                                  className="bg-white hover:bg-[var(--color2)]   transition-all py-2 px-4 block whitespace-no-wrap text-black hover:text-white flex"
-                                  href=""
-                                >
-                                  Sales
-                                </span>
-                              </Link>
-                            </div>
+                        </ul>
+                      </div>
+                    )}
+                    {hasSalesMenu && (
+                      <div className="dropdown relative">
+                        <button
+                          className="text-white font-medium letterspace0_5 py-2 px-4 transition-all  primhover hover:rounded-md inline-flex items-center"
+                          data-toggle="dropdown"
+                        >
+                          <span className="mr-1">Sales</span>
+                          <FaPlusCircle className="fill-current h-3 w-3 ml-1" />
+                        </button>
+                        <ul className="dropdown-menu absolute hidden text-gray-700 pt-3 shadow-lg w-48" style={{ zIndex: 999 }}>
+                          {(hasSaleView || hasSaleCreate) && (
+                            <li className="block flex items-center bg-white border-b-2 hover:bg-[var(--color2)]   hover:text-white">
+                              {hasSaleView && (
+                                <div className="w-36 border-r-2">
+                                  <Link to="/sale">
+                                    <span
+                                      className="bg-white hover:bg-[var(--color2)]   transition-all py-2 px-4 block whitespace-no-wrap text-black hover:text-white flex"
+                                      href=""
+                                    >
+                                      Sales
+                                    </span>
+                                  </Link>
+                                </div>
+                              )}
+                              {hasSaleCreate && (
+                                <div className="">
+                                  <Link to="/saleAdd">
+                                    <FaPlusCircle className="fill-current h-3 w-3 ml-4" />
+                                  </Link>
+                                </div>
+                              )}
+                            </li>
                           )}
-                          {hasPermission(permissions, "sale bill create") && (
-                            <div className="">
-                              <Link to="/saleAdd">
-                                <FaPlusCircle className="fill-current h-3 w-3 ml-4" />
-                              </Link>
-                            </div>
-                          )}
-                        </li>
 
-                        <li className="block flex items-center border-b-2 hover:bg-[var(--color2)]  bg-white  hover:text-white z-10">
-                          {hasPermission(
-                            permissions,
-                            "sale return bill view"
-                          ) && (
-                              <div className="w-36 border-r-2">
-                                <Link to="/saleReturn">
-                                  <span
-                                    className="bg-white hover:bg-[var(--color2)]   transition-all py-2 px-4 block whitespace-no-wrap text-black hover:text-white flex"
-                                    href=""
-                                  >
-                                    Return
-                                  </span>
-                                </Link>
-                              </div>
-                            )}
-                          {hasPermission(
-                            permissions,
-                            "sale return bill create"
-                          ) && (
-                              <div>
-                                <Link to="/saleReturnAdd">
-                                  <FaPlusCircle className="fill-current h-3 w-3 ml-4 " />
-                                </Link>
-                              </div>
-                            )}
-                        </li>
-                      </ul>
-                    </div>
+                          {(hasSaleReturnView || hasSaleReturnCreate) && (
+                            <li className="block flex items-center border-b-2 hover:bg-[var(--color2)]  bg-white  hover:text-white z-10">
+                              {hasSaleReturnView && (
+                                <div className="w-36 border-r-2">
+                                  <Link to="/saleReturn">
+                                    <span
+                                      className="bg-white hover:bg-[var(--color2)]   transition-all py-2 px-4 block whitespace-no-wrap text-black hover:text-white flex"
+                                      href=""
+                                    >
+                                      Return
+                                    </span>
+                                  </Link>
+                                </div>
+                              )}
+                              {hasSaleReturnCreate && (
+                                <div>
+                                  <Link to="/saleReturnAdd">
+                                    <FaPlusCircle className="fill-current h-3 w-3 ml-4 " />
+                                  </Link>
+                                </div>
+                              )}
+                            </li>
+                          )}
+                        </ul>
+                      </div>
+                    )}
                     <div>
                       <Link to="/OrderList">
                         <span
@@ -615,16 +659,18 @@ const Header = () => {
                             </span>
                           </Link>
                         </li>
-                        <Link to="/reports">
-                          <li className="block border-b-2">
-                            <span
-                              className="bg-white hover:bg-[var(--color2)]   transition-all py-2 px-4 block whitespace-no-wrap  text-black  hover:text-white flex"
-                              href=""
-                            >
-                              Reports
-                            </span>
-                          </li>
-                        </Link>
+                        {hasAnyReportPermission && (
+                          <Link to="/reports">
+                            <li className="block border-b-2">
+                              <span
+                                className="bg-white hover:bg-[var(--color2)]   transition-all py-2 px-4 block whitespace-no-wrap  text-black  hover:text-white flex"
+                                href=""
+                              >
+                                Reports
+                              </span>
+                            </li>
+                          </Link>
+                        )}
                         {hasPermission(permissions, "manage expense view") && (
                           <Link to="/expenseManage">
                             <li className="block">
@@ -969,7 +1015,7 @@ const Header = () => {
           {(ref) => (
             <div className="xl:hidden w-auto " id="mobile-menu">
               <div ref={ref} className="px-2 pt-4 pb-3 space-y-1 sm:px-3 bg">
-                {hasPermission(permissions, "Item master view") && (
+                {hasPermission(permissions, "item master view") && (
                   <div>
                     <button
                       style={{ borderBottom: "1px solid rgb(0 0 0 / 40%)" }}
@@ -999,133 +1045,136 @@ const Header = () => {
                     <FaPlusCircle className="fill-current h-3 w-3 ml-1" />
                   </button>
                 </div>
-                <div className="dropdown relative ">
-                  <button
-                    style={{ borderBottom: "1px solid rgb(0 0 0 / 40%)" }}
-                    className="text-white font-semibold py-2  w-full  px-4 transition-all  primhover hover:rounded-md inline-flex items-center"
-                    data-toggle="dropdown"
-                  >
-                    <span className="mr-1">Purchase</span>
-                    <FaChevronDown className="fill-current h-4 w-4" />
-                  </button>
-                  <ul className="dropdown-menu hidden text-black pt-3 shadow-lg  right-0 ">
-                    <li className="block flex items-center bg-slate-300 border-b border-black justify-evenly">
-                      {hasPermission(permissions, "purchase bill view") && (
-                        <div className="w-11/12 border-r border-black">
-                          <Link to="/purchase">
-                            <span
-                              className="bg-slate-300 transition-all py-2  px-4 block  text-black text-black flex"
-                              href=""
-                            >
-                              Purchase
-                            </span>
-                          </Link>
-                        </div>
+                {hasPurchaseMenu && (
+                  <div className="dropdown relative ">
+                    <button
+                      style={{ borderBottom: "1px solid rgb(0 0 0 / 40%)" }}
+                      className="text-white font-semibold py-2  w-full  px-4 transition-all  primhover hover:rounded-md inline-flex items-center"
+                      data-toggle="dropdown"
+                    >
+                      <span className="mr-1">Purchase</span>
+                      <FaChevronDown className="fill-current h-4 w-4" />
+                    </button>
+                    <ul className="dropdown-menu hidden text-black pt-3 shadow-lg  right-0 ">
+                      {(hasPurchaseView || hasPurchaseCreate) && (
+                        <li className="block flex items-center bg-slate-300 border-b border-black justify-evenly">
+                          {hasPurchaseView && (
+                            <div className="w-11/12 border-r border-black">
+                              <Link to="/purchase">
+                                <span
+                                  className="bg-slate-300 transition-all py-2  px-4 block  text-black text-black flex"
+                                  href=""
+                                >
+                                  Purchase
+                                </span>
+                              </Link>
+                            </div>
+                          )}
+                          {hasPurchaseCreate && (
+                            <div className="">
+                              <Link to="/purchaseAdd">
+                                <FaPlusCircle className="fill-current h-3 w-3" />
+                              </Link>
+                            </div>
+                          )}
+                        </li>
                       )}
-                      {hasPermission(permissions, "purchase bill create") && (
-                        <div className="">
-                          <Link to="/purchaseAdd">
-                            <FaPlusCircle className="fill-current h-3 w-3" />
-                          </Link>
-                        </div>
+                      {(hasPurchaseReturnView || hasPurchaseReturnCreate) && (
+                        <li className="block flex items-center border-b border-black bg-slate-300 transition-all  text-black justify-evenly">
+                          {hasPurchaseReturnView && (
+                            <div className="w-11/12 border-r border-black">
+                              <Link to="/purchaseReturn">
+                                <span
+                                  className="bg-slate-300  py-2 px-4 pr-12 block  text-black flex"
+                                  href=""
+                                >
+                                  Returns
+                                </span>
+                              </Link>
+                            </div>
+                          )}
+                          {hasPurchaseReturnCreate && (
+                            <div>
+                              <Link to="/PurchaseReturnAdd">
+                                <FaPlusCircle className="fill-current h-3 w-3 text-black" />
+                              </Link>
+                            </div>
+                          )}
+                        </li>
                       )}
-                    </li>
-                    <li className="block flex items-center border-b border-black bg-slate-300 transition-all  text-black justify-evenly">
-                      {hasPermission(
-                        permissions,
-                        "purchase return bill view"
-                      ) && (
-                          <div className="w-11/12 border-r border-black">
-                            <Link to="/purchaseReturn">
-                              <span
-                                className="bg-slate-300  py-2 px-4 pr-12 block  text-black flex"
-                                href=""
-                              >
-                                Returns
-                              </span>
+                      {hasPurchasePaymentView && (
+                        <li className="block">
+                          <div className="bg-slate-300 transition-all  py-2 px-4 pr-15 block whitespace-no-wrap text-black flex justify-center">
+                            <Link to="/paymentList">
+                              <span>Payment</span>
                             </Link>
                           </div>
-                        )}
-                      {hasPermission(
-                        permissions,
-                        "purchase return bill create"
-                      ) && (
-                          <div>
-                            <Link to="/PurchaseReturnAdd">
-                              <FaPlusCircle className="fill-current h-3 w-3 text-black" />
-                            </Link>
-                          </div>
-                        )}
-                    </li>
-                    {hasPermission(permissions, "purchase payment view") && (
-                      <li className="block">
-                        <div className="bg-slate-300 transition-all  py-2 px-4 pr-15 block whitespace-no-wrap text-black flex justify-center">
-                          <Link to="/paymentList">
-                            <span>Payment</span>
-                          </Link>
-                        </div>
-                      </li>
-                    )}
-                  </ul>
-                </div>
-                <div className="dropdown relative" style={{ zIndex: 999 }}>
-                  <button
-                    style={{ borderBottom: "1px solid rgb(0 0 0 / 40%)" }}
-                    className="text-white font-semibold py-2  w-full px-4 transition-all  primhover hover:rounded-md inline-flex items-center"
-                    data-toggle="dropdown"
-                  >
-                    <span className="mr-1">Sales</span>
-                    <FaChevronDown className="fill-current h-4 w-4" />
-                  </button>
-                  <ul className="dropdown-menu hidden text-black pt-3 shadow-lg  right-0">
-                    <li className="block flex items-center bg-slate-300 border-b border-black justify-evenly">
-                      {hasPermission(permissions, "sale bill view") && (
-                        <div className="w-11/12 border-r border-black ">
-                          <Link to="/sale">
-                            <span
-                              className="bg-slate-300  py-2 px-4 pr-12 block whitespace-no-wrap  text-black flex"
-                              href=""
-                            >
-                              Sales
-                            </span>
-                          </Link>
-                        </div>
+                        </li>
                       )}
-                      {hasPermission(permissions, "sale bill create") && (
-                        <div className="">
-                          <Link to="/saleAdd">
-                            <FaPlusCircle className="fill-current h-3 w-3 " />
-                          </Link>
-                        </div>
+                    </ul>
+                  </div>
+                )}
+                {hasSalesMenu && (
+                  <div className="dropdown relative" style={{ zIndex: 999 }}>
+                    <button
+                      style={{ borderBottom: "1px solid rgb(0 0 0 / 40%)" }}
+                      className="text-white font-semibold py-2  w-full px-4 transition-all  primhover hover:rounded-md inline-flex items-center"
+                      data-toggle="dropdown"
+                    >
+                      <span className="mr-1">Sales</span>
+                      <FaChevronDown className="fill-current h-4 w-4" />
+                    </button>
+                    <ul className="dropdown-menu hidden text-black pt-3 shadow-lg  right-0">
+                      {(hasSaleView || hasSaleCreate) && (
+                        <li className="block flex items-center bg-slate-300 border-b border-black justify-evenly">
+                          {hasSaleView && (
+                            <div className="w-11/12 border-r border-black ">
+                              <Link to="/sale">
+                                <span
+                                  className="bg-slate-300  py-2 px-4 pr-12 block whitespace-no-wrap  text-black flex"
+                                  href=""
+                                >
+                                  Sales
+                                </span>
+                              </Link>
+                            </div>
+                          )}
+                          {hasSaleCreate && (
+                            <div className="">
+                              <Link to="/saleAdd">
+                                <FaPlusCircle className="fill-current h-3 w-3 " />
+                              </Link>
+                            </div>
+                          )}
+                        </li>
                       )}
-                    </li>
 
-                    <li className="block flex items-center  bg-slate-300 transition-all  text-black  justify-evenly">
-                      {hasPermission(permissions, "sale return bill view") && (
-                        <div className="w-11/12 border-r border-black ">
-                          <Link to="/saleReturn">
-                            <span
-                              className="bg-slate-300  py-2 px-4 pr-12 block whitespace-no-wrap  text-black flex"
-                              href=""
-                            >
-                              Return
-                            </span>
-                          </Link>
-                        </div>
+                      {(hasSaleReturnView || hasSaleReturnCreate) && (
+                        <li className="block flex items-center  bg-slate-300 transition-all  text-black  justify-evenly">
+                          {hasSaleReturnView && (
+                            <div className="w-11/12 border-r border-black ">
+                              <Link to="/saleReturn">
+                                <span
+                                  className="bg-slate-300  py-2 px-4 pr-12 block whitespace-no-wrap  text-black flex"
+                                  href=""
+                                >
+                                  Return
+                                </span>
+                              </Link>
+                            </div>
+                          )}
+                          {hasSaleReturnCreate && (
+                            <div>
+                              <Link to="/saleReturnAdd">
+                                <FaPlusCircle className="fill-current h-3 w-3 " />
+                              </Link>
+                            </div>
+                          )}
+                        </li>
                       )}
-                      {hasPermission(
-                        permissions,
-                        "sale return bill create"
-                      ) && (
-                          <div>
-                            <Link to="/saleReturnAdd">
-                              <FaPlusCircle className="fill-current h-3 w-3 " />
-                            </Link>
-                          </div>
-                        )}
-                    </li>
-                  </ul>
-                </div>
+                    </ul>
+                  </div>
+                )}
                 <div>
                   <Link to="/OrderList">
                     <span
@@ -1288,16 +1337,18 @@ const Header = () => {
                         </span>
                       </Link>
                     </li>
-                    <Link to="/reports">
-                      <li className="block border-b border-black">
-                        <span
-                          className="bg-slate-300  py-2 px-4 pr-12 block whitespace-no-wrap  text-black flex"
-                          href=""
-                        >
-                          Reports
-                        </span>
-                      </li>
-                    </Link>
+                    {hasAnyReportPermission && (
+                      <Link to="/reports">
+                        <li className="block border-b border-black">
+                          <span
+                            className="bg-slate-300  py-2 px-4 pr-12 block whitespace-no-wrap  text-black flex"
+                            href=""
+                          >
+                            Reports
+                          </span>
+                        </li>
+                      </Link>
+                    )}
 
                     {hasPermission(permissions, "manage expense view") && (
                       <Link to="/expenseManage">

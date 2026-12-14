@@ -15,6 +15,7 @@ import {
 } from "@mui/material";
 import loginlogo from '../../assets/loginlogo.png';
 import { encryptData } from "../cryptoUtils";
+import { PERMISSIONS_UPDATED_EVENT } from "../permission";
 
 const LoginSignup = () => {
   // const loginlogo = process.env.PUBLIC_URL + "/loginlogo.PNG";
@@ -397,9 +398,10 @@ const LoginSignup = () => {
         },
       })
         .then((response) => {
-          const permission = response.data.data;
+          const permission = Array.isArray(response?.data?.data) ? response.data.data : [];
           const encryptedPermission = encryptData(permission);
           localStorage.setItem("permissions", encryptedPermission);
+          window.dispatchEvent(new Event(PERMISSIONS_UPDATED_EVENT));
         });
     } catch (error) {
       console.error("API error:", error?.response?.status);

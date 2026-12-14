@@ -310,6 +310,52 @@ const ReportsMain = () => {
   //     : [...favorites, report.name];
   //   updateFavorites(newFavorites);
   // };
+  const getReportPermissionKey = (title = "") => {
+    const normalized = String(title).trim().toLowerCase();
+    if (normalized.includes("accounting")) return "report accounting";
+    if (normalized.includes("stock")) return "report stock";
+    if (normalized.includes("margin")) return "report margin";
+    if (normalized.includes("gst")) return "report gst";
+    if (normalized.includes("entellig") || normalized.includes("intellig")) return "report entelligent";
+    if (normalized.includes("other")) return "report others";
+    return null;
+  };
+
+  const getPathPermissionKey = (path = "") => {
+    const normalized = String(path).replace(/^\/+/, "").trim().toLowerCase();
+    if (accountingReport.some((r) => r.path.replace(/^\/+/, "").toLowerCase() === normalized)) {
+      return "report accounting";
+    }
+    if (stockReports.some((r) => r.path.replace(/^\/+/, "").toLowerCase() === normalized)) {
+      return "report stock";
+    }
+    if (marginReports.some((r) => r.path.replace(/^\/+/, "").toLowerCase() === normalized)) {
+      return "report margin";
+    }
+    if (gstReports.some((r) => r.path.replace(/^\/+/, "").toLowerCase() === normalized)) {
+      return "report gst";
+    }
+    if (eNtelligentReports.some((r) => r.path.replace(/^\/+/, "").toLowerCase() === normalized)) {
+      return "report entelligent";
+    }
+    if (othersReports.some((r) => r.path.replace(/^\/+/, "").toLowerCase() === normalized)) {
+      return "report others";
+    }
+    return null;
+  };
+
+  const visibleReportTitles = reportTitles.filter((report) => {
+    const permKey = getReportPermissionKey(report?.title);
+    return permKey ? hasPermission(permissions, permKey) : true;
+  });
+
+  const visibleFavoriteReports = favoriteReports.filter((favorite) => {
+    const permKey =
+      getPathPermissionKey(favorite?.path) ||
+      getReportPermissionKey(favorite?.title || favorite?.report_title);
+    return permKey ? hasPermission(permissions, permKey) : true;
+  });
+
   const toggleFavorite = (report) => {
     const reportName = report.sub_title_name || report.name;
 
@@ -390,7 +436,7 @@ const ReportsMain = () => {
 
 
 
-          {reportTitles.map((report) => (
+          {visibleReportTitles.map((report) => (
             <Accordion
               key={report.id}
               className="customreportasccordion"
@@ -494,14 +540,14 @@ const ReportsMain = () => {
           padding: "16px",
         }}>
           <div className="p-2" style={{ width: "100%" }}>
-            {favoriteReports.length > 0 ? (
+            {visibleFavoriteReports.length > 0 ? (
               <>
                 <h1 className="text-2xl mb-8 primary font-semibold">
                   Favourite Reports
                 </h1>
 
                 <ul className="flex flex-wrap gap-4 p-0">
-                  {favoriteReports.map((favorite) => (
+                  {visibleFavoriteReports.map((favorite) => (
                     <li
                       key={favorite.id}
                       className="font-semibold report_main_card"
