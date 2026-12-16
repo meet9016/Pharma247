@@ -605,6 +605,7 @@ const SaleView = () => {
                         <th style={{ position: "sticky", top: 0, zIndex: 1, background: "#E0E3DC" }}>Expiry </th>
                         <th style={{ position: "sticky", top: 0, zIndex: 1, background: "#E0E3DC" }}>MRP </th>
                         <th style={{ position: "sticky", top: 0, zIndex: 1, background: "#E0E3DC" }}>Base </th>
+                        <th style={{ position: "sticky", top: 0, zIndex: 1, background: "#E0E3DC" }}>Discount% </th>
                         <th style={{ position: "sticky", top: 0, zIndex: 1, background: "#E0E3DC" }}>GST% </th>
                         <th style={{ position: "sticky", top: 0, zIndex: 1, background: "#E0E3DC" }}>QTY </th>
                         <th style={{ position: "sticky", top: 0, zIndex: 1, background: "#E0E3DC" }}>Order </th>
@@ -623,6 +624,7 @@ const SaleView = () => {
                           <td>{item.exp || "-"}</td>
                           <td>{item.mrp || "-"}</td>
                           <td>{item.base || "-"}</td>
+                          <td>{item.discount || "-"}</td>
                           <td>{item.gst || "-"}</td>
                           <td>{item.qty || "-"}</td>
                           <td>{item.order || "-"}</td>

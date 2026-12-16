@@ -166,7 +166,7 @@ const AddSale = () => {
   const [unsavedItems, setUnsavedItems] = useState(false);
   const [nextPath, setNextPath] = useState("");
   const [ptr, setPtr] = useState();
-  const [discount, setDiscount] = useState();
+  const [discount, setDiscount] = useState("");
   const [barcodeItemName, setBarcodeItemName] = useState("");
   const [previousLoyaltyPoints, setPreviousLoyaltyPoints] = useState(0);
   const [loyaltyVal, setLoyaltyVal] = useState(0);
@@ -360,6 +360,7 @@ const AddSale = () => {
           setExpiryDate("");
           setMRP("");
           setBase("");
+          setDiscount("");
           setGst("0");
           setQty("");
           setLoc("");
@@ -485,15 +486,16 @@ const AddSale = () => {
   ];
 
   const itemRowInputOrder = [
-    inputRef1, // 0 - Unit
-    inputRef2, // 1 - Batch
-    inputRef3, // 2 - Expiry
-    inputRef4, // 3 - MRP
-    inputRef5, // 4 - Base
-    inputRef6, // 5 - GST
-    inputRef7, // 6 - Qty
-    inputRef9, // 7 - Loc
-    inputRef8  // 8 - Order
+    inputRef1,  // 0 - Unit
+    inputRef2,  // 1 - Batch
+    inputRef3,  // 2 - Expiry
+    inputRef4,  // 3 - MRP
+    inputRef5,  // 4 - Base
+    inputRef10, // 5 - Discount
+    inputRef6,  // 6 - GST
+    inputRef7,  // 7 - Qty
+    inputRef9,  // 8 - Loc
+    inputRef8   // 9 - Order
   ];
 
   const isRefDisabled = (ref) => {
@@ -736,15 +738,17 @@ const AddSale = () => {
   }, []);
 
   useEffect(() => {
-    if (!qty || !unit || !base) {
+    if (!qty || !base) {
       setItemAmount(0);
       return;
     }
 
-    const totalAmount = qty / unit;
-    const total = parseFloat(base) * totalAmount;
+    const grossTotal = parseFloat(base) * parseFloat(qty);
+    const discPercent = Math.min(Math.max(parseFloat(discount) || 0, 0), 100);
+    const discAmt = Math.round(((grossTotal * discPercent) / 100) * 100) / 100;
+    const total = Math.round((grossTotal - discAmt) * 100) / 100;
     setItemAmount(total.toFixed(2));
-  }, [base, qty, unit]);
+  }, [base, discount, qty]);
 
   /*<========================================================================= update state   ====================================================================> */
 
@@ -756,6 +760,7 @@ const AddSale = () => {
       setMRP(selectedEditItem.mrp);
       setQty(selectedEditItem.qty);
       setBase(selectedEditItem.base);
+      setDiscount(selectedEditItem.discount || "");
       setGst(selectedEditItem.gst_name);
       setOrder(selectedEditItem.order);
       setItemAmount(selectedEditItem.net_rate);
@@ -923,6 +928,7 @@ const AddSale = () => {
       setExpiryDate("");
       setMRP("");
       setBase("");
+      setDiscount("");
       setGst("0");
       setQty("");
       setLoc("");
@@ -958,6 +964,7 @@ const AddSale = () => {
     setMRP(event.mrp);
     setMaxQty(event.qty);
     setBase(event.mrp !== undefined && event.mrp !== null && event.mrp !== "" ? event.mrp : event.base);
+    setDiscount("");
     setGst(event.gst_name);
     setLoc(event.location);
     setTempQty(event.tempQty);
@@ -1703,6 +1710,7 @@ const AddSale = () => {
           setMRP("");
           setQty("");
           setBase("");
+          setDiscount("");
           setGst("0");
           setBatch("");
           setBarcode("");
@@ -2145,8 +2153,8 @@ const AddSale = () => {
     data.append("batch", batch ? batch : "");
     data.append("location", loc ? loc : "");
     data.append("base", base ? base : "");
-    data.append("amt", itemAmount ? itemAmount : "");
-    data.append("net_rate", itemAmount ? itemAmount : "");
+    data.append("amt", itemAmount !== "" && itemAmount !== null && itemAmount !== undefined ? itemAmount : "");
+    data.append("net_rate", itemAmount !== "" && itemAmount !== null && itemAmount !== undefined ? itemAmount : "");
     data.append("total_amount", totalAmount);
     data.append("ptr", ptr ? ptr : "");
     if (tempQty - qty <= 2) {
@@ -2154,7 +2162,7 @@ const AddSale = () => {
     } else {
       data.append("order", order ? order : "");
     }
-    data.append("discount", discount ? discount : "");
+    data.append("discount", discount !== "" && discount !== null && discount !== undefined ? discount : 0);
     data.append("total_gst", totalgst || "");
     data.append("today_loylti_point ", todayLoyltyPoint || "");
     const params = {
@@ -2185,6 +2193,7 @@ const AddSale = () => {
         setMRP("");
         setQty("");
         setBase("");
+        setDiscount("");
         setGst("");
         setBatch("");
         setBarcode("");
@@ -2228,6 +2237,7 @@ const AddSale = () => {
     setExpiryDate("");
     setMRP("");
     setBase("");
+    setDiscount("");
     setGst("");
     setQty("");
     setOrder("");
@@ -2991,6 +3001,7 @@ const AddSale = () => {
                   MRP <span className="text-red-600 ">*</span>
                 </th>
                 <th>Base <span className="text-red-600 ">*</span></th>
+                <th>Discount%</th>
                 <th>
                   GST%<span className="text-red-600 ">*</span>
                 </th>
@@ -3429,10 +3440,10 @@ const AddSale = () => {
                     onKeyDown={(e) => {
                       if ((e.key === "Enter" || e.key === "Tab") && !e.shiftKey) {
                         e.preventDefault();
-                        if (inputRef7 && inputRef7.current) {
-                          inputRef7.current.focus();
-                          if (typeof inputRef7.current.select === "function") {
-                            inputRef7.current.select();
+                        if (inputRef10 && inputRef10.current) {
+                          inputRef10.current.focus();
+                          if (typeof inputRef10.current.select === "function") {
+                            inputRef10.current.select();
                           }
                         } else {
                           handleKeyDown(e, 4);
@@ -3445,6 +3456,60 @@ const AddSale = () => {
                     onChange={(e) => {
                       setBase(e.target.value);
                       setItemErrors((prev) => ({ ...prev, base: false }));
+                    }}
+                  />
+                </td>
+                <td>
+                  <TextField
+                    autoComplete="off"
+                    id="outlined-number"
+                    type="number"
+                    placeholder="Disc%"
+                    sx={{
+                      minWidth: "65px",
+                      width: "100%",
+                      '& .MuiInputBase-input': {
+                        textAlign: 'center',
+                      },
+                    }}
+                    size="small"
+                    inputRef={inputRef10}
+                    onKeyDown={(e) => {
+                      const invalidKeys = ["e", "E", "+", "-"];
+                      if (invalidKeys.includes(e.key)) {
+                        e.preventDefault();
+                        return;
+                      }
+                      if ((e.key === "Enter" || e.key === "Tab") && !e.shiftKey) {
+                        e.preventDefault();
+                        if (inputRef7 && inputRef7.current) {
+                          inputRef7.current.focus();
+                          if (typeof inputRef7.current.select === "function") {
+                            inputRef7.current.select();
+                          }
+                        } else {
+                          handleKeyDown(e, 5);
+                        }
+                      } else {
+                        handleKeyDown(e, 5);
+                      }
+                    }}
+                    value={discount}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === "") {
+                        setDiscount("");
+                        return;
+                      }
+                      const numVal = Number(val);
+                      if (isNaN(numVal)) return;
+                      if (numVal > 100) {
+                        setDiscount("100");
+                      } else if (numVal < 0) {
+                        setDiscount("0");
+                      } else {
+                        setDiscount(val);
+                      }
                     }}
                   />
                 </td>
@@ -3468,7 +3533,7 @@ const AddSale = () => {
                         if (!e.shiftKey) {
                           e.preventDefault();
                           e.stopPropagation();
-                          handleKeyDown(e, 5);
+                          handleKeyDown(e, 6);
                         }
                       }
                     }}
@@ -3517,10 +3582,10 @@ const AddSale = () => {
                         if (qty === "" || qty === null || qty === undefined || qty <= 0) {
                           setItemErrors((prev) => ({ ...prev, qty: true }));
                         } else {
-                          handleKeyDown(e, 6);
+                          handleKeyDown(e, 7);
                         }
                       } else if (e.key === "Tab" && e.shiftKey) {
-                        handleKeyDown(e, 6);
+                        handleKeyDown(e, 7);
                       }
                     }}
                     onChange={(e) => {
@@ -3546,7 +3611,7 @@ const AddSale = () => {
                     size="small"
                     placeholder="Loc"
                     inputRef={inputRef9}
-                    onKeyDown={(e) => handleKeyDown(e, 7)}
+                    onKeyDown={(e) => handleKeyDown(e, 8)}
                     disabled
                     sx={{
                       minWidth: "65px",
@@ -3577,7 +3642,7 @@ const AddSale = () => {
                     placeholder="O"
                     inputRef={inputRef8}
                     onKeyDown={(e) => {
-                      handleKeyDown(e, 8);
+                      handleKeyDown(e, 9);
                       if (e.key === "Enter") {
                         addItemValidation();
                       }
@@ -3647,6 +3712,7 @@ const AddSale = () => {
                   <td style={{ textAlign: "center", verticalAlign: "middle" }} >{item.exp || "-"}</td>
                   <td style={{ textAlign: "center", verticalAlign: "middle" }} >{item.mrp || "-"}</td>
                   <td style={{ textAlign: "center", verticalAlign: "middle" }} >{item.base || "-"}</td>
+                  <td style={{ textAlign: "center", verticalAlign: "middle" }} >{item.discount || "-"}</td>
                   <td style={{ textAlign: "center", verticalAlign: "middle" }} >{item.gst_name || "-"}</td>
                   <td style={{ textAlign: "center", verticalAlign: "middle" }} >{item.qty || "-"}</td>
                   <td style={{ textAlign: "center", verticalAlign: "middle" }} >{item.location || "-"}</td>

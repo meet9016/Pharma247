@@ -97,6 +97,7 @@ const EditSaleBill = () => {
   const [unit, setUnit] = useState("");
   const [loc, setLoc] = useState("");
   const [base, setBase] = useState("");
+  const [discount, setDiscount] = useState("");
   const [discountAmount, setDiscountAmount] = useState();
   const [roundOff, setRoundOff] = useState(0);
   const [pickup, setPickup] = useState("");
@@ -155,6 +156,7 @@ const EditSaleBill = () => {
   const inputRef3 = useRef(null);
   const inputRef4 = useRef(null);
   const inputRef5 = useRef(null);
+  const inputRef6 = useRef(null);
 
   const [date1, setDate1] = useState(new Date());
 
@@ -162,6 +164,7 @@ const EditSaleBill = () => {
   const itemRowInputOrder = [
     inputRef1, // Item
     inputRef2, // Base
+    inputRef6, // Discount
     inputRef5, // Gst
     inputRef3, // Qty
     inputRef4, // Order
@@ -169,12 +172,13 @@ const EditSaleBill = () => {
   /*<============================================================ disable autocomplete to focus when tableref is focused  ===================================================> */
 
 
-  // Helpers to move focus in the Item → Base → Qty → Order order
+  // Helpers to move focus in the Item → Base → Discount → Gst → Qty → Order order
   const focusByIndex = (i) => itemRowInputOrder[i]?.current?.focus();
   const focusItem = () => focusByIndex(0);
   const focusBase = () => focusByIndex(1);
-  const focusGst = () => focusByIndex(2);
-  const focusQty = () => focusByIndex(3);
+  const focusDiscount = () => focusByIndex(2);
+  const focusGst = () => focusByIndex(3);
+  const focusQty = () => focusByIndex(4);
 
 
   // Focus the main table and move selection (clamped). Also focuses the target row immediately.
@@ -351,6 +355,7 @@ const EditSaleBill = () => {
           setMRP("");
           setQty("");
           setBase("");
+          setDiscount("");
           setGst("0");
           setBatch("");
           setLoc("");
@@ -479,14 +484,23 @@ const EditSaleBill = () => {
     if (itemId) {
       batchList(itemId);
     }
-    const totalAmount = qty / unit;
-    const total = parseFloat(base) * totalAmount;
-    if (total) {
+  }, [itemId]);
+
+  useEffect(() => {
+    if (!qty || !base) {
+      setItemAmount(0);
+      return;
+    }
+    const grossTotal = parseFloat(base) * parseFloat(qty);
+    const discPercent = Math.min(Math.max(parseFloat(discount) || 0, 0), 100);
+    const discAmt = Math.round(((grossTotal * discPercent) / 100) * 100) / 100;
+    const total = Math.round((grossTotal - discAmt) * 100) / 100;
+    if (!isNaN(total)) {
       setItemAmount(total.toFixed(2));
     } else {
       setItemAmount(0);
     }
-  }, [itemId, base, qty]);
+  }, [base, discount, qty]);
 
   const BankList = async () => {
     let data = new FormData();
@@ -772,6 +786,7 @@ const EditSaleBill = () => {
       setExpiryDate("");
       setMRP("");
       setBase("");
+      setDiscount("");
       setGst("0");
       setQty("");
       setLoc("");
@@ -872,6 +887,7 @@ const EditSaleBill = () => {
       setQty(selectedEditItem.qty);
       // setQty(selectedEditItem.qty);
       setBase(selectedEditItem.base);
+      setDiscount(selectedEditItem.discount || "");
       // setBase(selectedEditItem.base);
       setOrder(selectedEditItem.order);
       setGst(selectedEditItem.gst_name);
@@ -929,6 +945,7 @@ const EditSaleBill = () => {
     setExpiryDate(event.expiry_date);
     setMRP(event.mrp);
     setBase(event.mrp);
+    setDiscount("");
     setGst(event.gst);
     setQty(event.qty);
     setTempQty(event.qty);
@@ -1082,6 +1099,7 @@ const EditSaleBill = () => {
       // setFree(response?.data?.data[0]?.batch_list[0]?.purchase_free_qty)
       // setFinalDiscount(response?.data?.data[0]?.batch_list[0]?.discount)
       setBase(response?.data?.data[0]?.batch_list[0]?.base);
+      setDiscount("");
       setGst(response?.data?.data[0]?.batch_list[0]?.gst_name);
       setLoc(response?.data?.data[0]?.batch_list[0]?.location);
       setMargin(response?.data?.data[0]?.batch_list[0]?.margin);
@@ -1131,8 +1149,9 @@ const EditSaleBill = () => {
     data.append("batch", batch || "");
     data.append("location", loc || "");
     data.append("base", base || "");
-    data.append("amt", itemAmount || "");
-    data.append("net_rate", itemAmount || "");
+    data.append("discount", discount !== "" && discount !== null && discount !== undefined ? discount : 0);
+    data.append("amt", itemAmount !== "" && itemAmount !== null && itemAmount !== undefined ? itemAmount : "");
+    data.append("net_rate", itemAmount !== "" && itemAmount !== null && itemAmount !== undefined ? itemAmount : "");
     data.append("order", order || "");
     data.append("total_base", totalBase || "");
     data.append("total_gst", totalgst || "");
@@ -1161,6 +1180,7 @@ const EditSaleBill = () => {
       setMRP("");
       setQty("");
       setBase("");
+      setDiscount("");
       setGst("0");
       setBatch("");
       setLoc("");
@@ -1190,6 +1210,7 @@ const EditSaleBill = () => {
     setExpiryDate("");
     setMRP("");
     setBase("");
+    setDiscount("");
     setGst("0");
     setQty("");
     setOrder("");
@@ -1457,7 +1478,7 @@ const EditSaleBill = () => {
 
   return (
     <>
-      
+
       <ToastContainer
         position="top-right"
         autoClose={5000}
@@ -1744,6 +1765,7 @@ const EditSaleBill = () => {
                     MRP <span className="text-red-600 ">*</span>
                   </th>
                   <th>Base</th>
+                  <th>Discount%</th>
                   <th>
                     GST%<span className="text-red-600 ">*</span>
                   </th>
@@ -1914,12 +1936,12 @@ const EditSaleBill = () => {
                               >
                                 <thead>
                                   <tr className="customtable">
-                                    <th style={{textAlign:"left"}}>Item Name</th>
-                                    <th style={{textAlign:"left"}}>Batch Number</th>
-                                    <th style={{textAlign:"left"}}>Unit</th>
-                                    <th style={{textAlign:"left"}}>Expiry Date</th>
-                                    <th style={{textAlign:"left"}}>QTY</th>
-                                    <th style={{textAlign:"left"}}>Loc</th>
+                                    <th style={{ textAlign: "left" }}>Item Name</th>
+                                    <th style={{ textAlign: "left" }}>Batch Number</th>
+                                    <th style={{ textAlign: "left" }}>Unit</th>
+                                    <th style={{ textAlign: "left" }}>Expiry Date</th>
+                                    <th style={{ textAlign: "left" }}>QTY</th>
+                                    <th style={{ textAlign: "left" }}>Loc</th>
                                   </tr>
                                 </thead>
                                 <tbody>
@@ -1949,23 +1971,23 @@ const EditSaleBill = () => {
                                           }
                                         >
                                           <td className="text-base font-semibold text-left">
-                                  {item.iteam_name}
-                                </td>
+                                            {item.iteam_name}
+                                          </td>
                                           <td className="text-base font-semibold text-left">
-                                  {item.batch_number}
-                                </td>
+                                            {item.batch_number}
+                                          </td>
                                           <td className="text-base font-semibold text-left">
-                                  {item.unit}
-                                </td>
+                                            {item.unit}
+                                          </td>
                                           <td className="text-base font-semibold text-left">
-                                  {item.expiry_date}
-                                </td>
+                                            {item.expiry_date}
+                                          </td>
                                           <td className="text-base font-semibold text-left">
-                                  {item.qty}
-                                </td>
+                                            {item.qty}
+                                          </td>
                                           <td className="text-base font-semibold text-left">
-                                  {item.location}
-                                </td>
+                                            {item.location}
+                                          </td>
                                         </tr>
                                       ))}
                                     </>
@@ -1979,10 +2001,10 @@ const EditSaleBill = () => {
                                           fontWeight: 600,
                                         }}
                                       >
-<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px', width: '100%' }}>
-  { !isLoading && <img src="/no-data.png" alt="No Items Available" style={{ maxWidth: '300px', height: 'auto' }} /> }
-</div>
-</td>
+                                        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px', width: '100%' }}>
+                                          {!isLoading && <img src="/no-data.png" alt="No Items Available" style={{ maxWidth: '300px', height: 'auto' }} />}
+                                        </div>
+                                      </td>
                                     </tr>
                                   )}
                                 </tbody>
@@ -2102,14 +2124,66 @@ const EditSaleBill = () => {
                             return;
                           }
                           e.preventDefault();
-                          focusGst(); // forward to Gst
+                          focusDiscount(); // forward to Discount
                         }
                       }}
 
                     />
                   </td>
                   <td>
-                    <TextField select id="outlined-number" placeholder="Gst" size="medium" inputRef={inputRef5} onKeyDown={(e) => { if (e.key === "Tab" && e.shiftKey) { e.preventDefault(); focusBase(); return; } if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); focusQty(); } }} sx={{ minWidth: "60px", width: "100%", "& .MuiSelect-select": { textAlign: "left" } }}
+                    <TextField
+                      autoComplete="off"
+                      id="outlined-number"
+                      type="number"
+                      placeholder="Disc%"
+                      sx={{
+                        minWidth: "65px",
+                        width: "100%",
+                        '& .MuiInputBase-input': {
+                          textAlign: 'center',
+                        },
+                      }}
+                      size="small"
+                      value={discount}
+                      inputRef={inputRef6}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === "") {
+                          setDiscount("");
+                          localStorage.setItem("unsavedItems", "true");
+                          return;
+                        }
+                        const numVal = Number(val);
+                        if (isNaN(numVal)) return;
+                        if (numVal > 100) {
+                          setDiscount("100");
+                        } else if (numVal < 0) {
+                          setDiscount("0");
+                        } else {
+                          setDiscount(val);
+                        }
+                        localStorage.setItem("unsavedItems", "true");
+                      }}
+                      onKeyDown={(e) => {
+                        const invalidKeys = ["e", "E", "+", "-"];
+                        if (invalidKeys.includes(e.key)) {
+                          e.preventDefault();
+                          return;
+                        }
+                        if (e.key === "Tab" && e.shiftKey) {
+                          e.preventDefault();
+                          focusBase();
+                          return;
+                        }
+                        if (e.key === "Enter" || e.key === "Tab") {
+                          e.preventDefault();
+                          focusGst();
+                        }
+                      }}
+                    />
+                  </td>
+                  <td>
+                    <TextField select id="outlined-number" placeholder="Gst" size="medium" inputRef={inputRef5} onKeyDown={(e) => { if (e.key === "Tab" && e.shiftKey) { e.preventDefault(); focusDiscount(); return; } if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); focusQty(); } }} sx={{ minWidth: "60px", width: "100%", "& .MuiSelect-select": { textAlign: "left" } }}
                       value={gst || ""}
                       onChange={(e) => {
                         setGst(e.target.value);
@@ -2119,11 +2193,11 @@ const EditSaleBill = () => {
                       <MenuItem value="5">5</MenuItem>
                       <MenuItem value="18">18</MenuItem>
                     </TextField>
-                    </td>
-                    <td>
-                      <TextField
-                        autoComplete="off"
-                        id="outlined-number"
+                  </td>
+                  <td>
+                    <TextField
+                      autoComplete="off"
+                      id="outlined-number"
                       type="number"
                       placeholder="Qty"
                       sx={{
@@ -2140,7 +2214,7 @@ const EditSaleBill = () => {
                       onKeyDown={async (e) => {
                         if (e.key === "Tab" && e.shiftKey) {
                           e.preventDefault();
-                          focusBase(); // ← back to Base
+                          focusGst(); // ← back to Gst
                           return;
                         }
                         if (e.key === "Enter" || e.key === "Tab") {
@@ -2228,7 +2302,7 @@ const EditSaleBill = () => {
                           fontWeight: 'bold',
                           color: 'white',
                           WebkitTextFillColor: 'white !important',
-                          },
+                        },
                       }}
                     />
                   </td>
@@ -2277,6 +2351,7 @@ const EditSaleBill = () => {
                     <td style={{ textAlign: "center", verticalAlign: "middle" }} >{item.exp || "-"}</td>
                     <td style={{ textAlign: "center", verticalAlign: "middle" }} >{item.mrp || "-"}</td>
                     <td style={{ textAlign: "center", verticalAlign: "middle" }} >{item.base || "-"}</td>
+                    <td style={{ textAlign: "center", verticalAlign: "middle" }} >{item.discount || "-"}</td>
                     <td style={{ textAlign: "center", verticalAlign: "middle" }} >{item.gst_name || "-"}</td>
                     <td style={{ textAlign: "center", verticalAlign: "middle" }} >{item.qty || "-"}</td>
                     <td style={{ textAlign: "center", verticalAlign: "middle" }} >{item.location || "-"}</td>
