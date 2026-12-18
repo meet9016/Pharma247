@@ -34,7 +34,7 @@ const LogActivity = () => {
             page: page + 1,
             limit: rowsPerPage,
         }
-        axios.post("logs-activity?", {}, {
+        axios.post("activity-logs-list?", {}, {
             params: params,
             headers: {
                 Authorization: `Bearer ${token}`,
@@ -68,7 +68,7 @@ const LogActivity = () => {
 
     return (
         <>
-            
+
 
             {isLoading ? <div className="loader-container ">
                 <Loader />

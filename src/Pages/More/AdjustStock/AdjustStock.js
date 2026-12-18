@@ -41,8 +41,12 @@ const AdjustStock = () => {
   const stockList = [
     { id: "adjustment_date", label: "Adjustment Date", minWidth: 150 },
     { id: "iteam_name", label: "Item Name", minWidth: 150 },
-    { id: "batch_name", label: "Batch", minWidth: 150 },
-    { id: "stock_adjust", label: "Stock Adjusted", minWidth: 150 },
+    { id: "batch_name", label: "Batch", minWidth: 120 },
+    { id: "unit", label: "Unit", minWidth: 100 },
+    { id: "expriy", label: "Expiry", minWidth: 110 },
+    { id: "mrp", label: "MRP", minWidth: 100 },
+    { id: "stock", label: "Stock", minWidth: 100 },
+    { id: "stock_adjust", label: "Stock Adjusted", minWidth: 130 },
   ];
 
   const [stock, setStock] = useState("");
@@ -691,7 +695,7 @@ const AdjustStock = () => {
                       filteredList.map((row, index) => (
                         <tr
                           className="bg-[#f5f8f3] align-middle"
-                          key={row.code}
+                          key={row.id ?? row.code ?? index}
                         >
                           <td className="rounded-l-[10px] px-4 py-2 font-semibold text-center">
                             {((currentPage - 1) * rowsPerPage) + index + 1}
